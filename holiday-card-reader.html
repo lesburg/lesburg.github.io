@@ -45,6 +45,10 @@ dialog::backdrop{background:rgba(16,36,56,.72)}
 .camfoot img{height:42px;border:1.5px solid var(--rule);border-radius:2px}
 footer{text-align:center;padding:0 16px 28px}footer .quiet{color:var(--soft);font-weight:400}
 #aboutbox{width:min(420px,92vw)}#aboutbox h2{font:700 20px/1.2 var(--slab);margin:0 0 12px}#aboutbox p{margin:0 0 10px}#aboutbox button{margin-top:6px}
+.thumb{cursor:zoom-in}
+#zoom{border:0;border-radius:0;padding:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:#000;cursor:zoom-out;overflow:hidden}
+#zoom img{display:block;width:100%;height:100%;object-fit:contain}
+#zoom p{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));margin:0;padding:0 16px;color:#fff;text-align:center;font-size:15px}
 /* On phones the camera fills the screen, with a large shutter button */
 dialog.phone{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:#000;color:#fff;
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -170,10 +174,11 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T14:48-05:00">December 24, 2026, 2:48 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T14:56-05:00">December 24, 2026, 2:56 PM EST</time></p>
   <p id="origin"></p>
   <button id="aboutok">Close</button>
 </dialog>
+<dialog id="zoom" aria-label="Enlarged card. Tap or press any key to close."><img id="zoomimg" alt="Card image"><p id="zoomnote" hidden>Only this small preview is kept between visits.</p></dialog>
 <dialog id="camera" aria-labelledby="camh">
   <div class="camhead"><h2 id="camh">Photograph a return address</h2><label id="camwrap" hidden>Camera <select id="cams"></select></label></div>
   <div class="live"><video id="vid" playsinline muted autoplay></video><p id="cammsg" role="status"></p></div>
@@ -781,7 +786,7 @@ function draw() {
     const tr = document.createElement('tr'); tr.dataset.id = it.id; if (it === current) tr.className = 'on';
     const t0 = tr.insertCell(), th = document.createElement('button'); th.className = 'thumb';
     if (it.thumb) th.style.backgroundImage = `url(${it.thumb})`; else if (!it.file) th.textContent = 'No image';
-    th.setAttribute('aria-label', `Show card ${i + 1}`); th.title = it.title || ''; th.onclick = () => select(it); t0.append(th);
+    th.setAttribute('aria-label', `Show card ${i + 1}`); th.title = it.title || ''; th.onclick = () => { if (it.thumb) { select(it, true); enlarge(it); } else select(it); }; t0.append(th);
     if (it.state === 'wait' || it.state === 'read') {
       const c = tr.insertCell(); c.colSpan = 5; const d = document.createElement('div'); d.className = 'busy';
       d.textContent = it.state === 'wait' ? 'Waiting to be read' : 'Reading…';
@@ -814,6 +819,20 @@ function draw() {
   $('csv').disabled = $('copy').disabled = busy;
   if (current) overlay();
 }
+/* Full-screen view of a card: the small preview at once, then the full photo if it is still in memory. */
+let zoomTurn = 0;
+async function enlarge(it) {
+  const turnNo = ++zoomTurn, full = it.file && !it.broken;
+  $('zoomimg').src = it.thumb; $('zoomnote').hidden = !!full; $('zoom').showModal();
+  if (!full) return;
+  try {
+    const b = await decode(it.file), url = render(b, it.rot, null, 2400).toDataURL('image/jpeg', .9); b.close?.();
+    if (turnNo === zoomTurn && $('zoom').open) $('zoomimg').src = url;
+  } catch {}
+}
+$('zoom').onclick = () => $('zoom').close();
+$('zoom').onkeydown = e => { e.preventDefault(); $('zoom').close(); };
+$('zoom').onclose = () => { zoomTurn++; $('zoomimg').removeAttribute('src'); };
 function select(it, fromInput) {
   current = it; document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('on', r.dataset.id == it.id));
   overlay(); show();
