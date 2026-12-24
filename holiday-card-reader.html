@@ -45,6 +45,19 @@ dialog::backdrop{background:rgba(16,36,56,.72)}
 .live p{position:absolute;margin:0;padding:20px;color:#fff;text-align:center;max-width:56ch}
 .camfoot{margin-top:14px}
 .camfoot img{height:42px;border:1.5px solid var(--rule);border-radius:2px}
+/* On phones the camera fills the screen, with a large shutter button */
+dialog.phone{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:#000;color:#fff;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+dialog.phone[open]{display:flex;flex-direction:column}
+.phone .camhead{margin-bottom:8px}.phone .camhead h2{font-size:17px}
+.phone .live{flex:1;min-height:0;background:#000}
+.phone .live video{position:absolute;inset:0;height:100%;max-height:none}
+.phone .hint{display:none}
+.phone .camfoot{gap:10px}
+.phone #shoot{flex:1 0 100%;min-height:62px;font-size:19px}
+.phone #camdone{min-width:84px}
+.phone #shots{flex:1;font-size:15px;white-space:nowrap}
+.phone #camapp{color:#fff;padding:10px 0}
 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
 .cols.empty{grid-template-columns:1fr}
 .drop{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;min-height:min(52vh,420px);padding:32px 20px}
@@ -70,12 +83,12 @@ pre{white-space:pre-wrap;font:14px/1.5 var(--body);margin:8px 0 0;padding:10px 1
 .bookhead h2{font:700 22px/1.2 var(--slab);margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .scroll{position:relative;overflow-x:auto;background:var(--paper);border-top:5px solid var(--spruce);border-radius:3px}
-table{width:100%;border-collapse:collapse;min-width:640px}
+table{width:100%;border-collapse:collapse;min-width:690px}
 th{font:600 15px/1.3 var(--body);text-align:left;padding:12px 10px 10px;border-bottom:1.5px solid var(--ink)}
 td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
 tr.on td{background:#e7f0ee}
 td:first-child{width:74px;padding-left:8px} td:last-child{width:48px}
-.c-name{width:23%}.c-city{width:20%}.c-zip{width:96px}
+.c-name{width:18%}.c-city{width:17%}.c-state{width:62px}.c-zip{width:82px}
 td input{width:100%;font:16px/1.3 var(--body);color:var(--ink);padding:9px 8px;border:1.5px solid transparent;border-radius:3px;background:transparent}
 td input:hover{border-color:var(--rule)}
 td input:focus{background:#fff;border-color:var(--post);outline:none;box-shadow:0 0 0 2px rgba(44,95,158,.25)}
@@ -138,7 +151,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
         </div>
       </div>
       <div class="scroll"><table>
-        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Family name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Family name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <p class="key"><span>Highlighted</span> cells are missing or uncertain. Click any cell to correct it.</p>
@@ -155,7 +168,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
   <div class="camhead"><h2 id="camh">Photograph a return address</h2><label id="camwrap" hidden>Camera <select id="cams"></select></label></div>
   <div class="live"><video id="vid" playsinline muted autoplay></video><p id="cammsg" role="status"></p></div>
   <p class="hint">Hold the envelope flat and close, so the return address is large and sharp. The picture isn’t mirrored, so the text should read normally.</p>
-  <div class="camfoot"><button class="main" id="shoot" disabled>Take photo</button><button id="camdone">Done</button><img id="last" alt="Last photo taken" hidden><span id="shots" role="status"></span></div>
+  <div class="camfoot"><button class="main" id="shoot" disabled>Take photo</button><button id="camdone">Done</button><img id="last" alt="Last photo taken" hidden><span id="shots" role="status"></span><button id="camapp" class="quiet" hidden>Use camera app</button></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>This page needs JavaScript to read images.</noscript>
@@ -534,7 +547,7 @@ function findAddresses(words, W, H) {
     const zipOdd = c.zip && c.state && !(ZIP_FIRST[c.zip[0]] || '').split(' ').includes(c.state);
     found.push({
       name: familyName(name), street: titleCase(clean(street).replace(/[.,]+$/, m => /\b(?:st|ave|rd|dr|ln|blvd|ct|pl)\.$/i.test(street) ? '.' : '')), city: titleCase(c.city), zip: c.zip, state: c.state, nameLine: clean(name),
-      conf: {name: nl ? nl.conf : 0, street: sl ? sl.conf : 0, city: L.conf, zip: zipOdd ? 0 : L.conf}, zipOdd, box: union(used),
+      conf: {name: nl ? nl.conf : 0, street: sl ? sl.conf : 0, city: L.conf, state: zipOdd ? 0 : L.conf, zip: zipOdd ? 0 : L.conf}, zipOdd, box: union(used),
     });
   }
   // The sender's address is normally the one nearest the top-left corner.
@@ -550,7 +563,8 @@ function findAddresses(words, W, H) {
 <script>
 /* ---------- App ---------- */
 const $ = id => document.getElementById(id);
-const FIELDS = ['name', 'street', 'city', 'zip'], LABEL = {name: 'Family name', street: 'Street address', city: 'City', zip: 'ZIP'};
+const FIELDS = ['name', 'street', 'city', 'state', 'zip'], LABEL = {name: 'Family name', street: 'Street address', city: 'City', state: 'State', zip: 'ZIP'};
+const validCell = (f, v) => f === 'zip' ? /^\d{5}(-\d{4})?$/.test(v.trim()) : f === 'state' ? Object.hasOwn(STATES, v.trim()) : true;
 const SURE = 70; // below this OCR confidence a cell is highlighted
 let items = [], current = null, uid = 1, queue = Promise.resolve();
 
@@ -653,9 +667,11 @@ async function read(it, box) {
     const c = enhance(render(bmp, best.rot, zoom, 1500, 4)), r = findAddresses(await recognize(c, 6), c.width, c.height), z = r.found.find(a => !isMine(a));
     if (z) for (const f of FIELDS) {
       const same = top[f].toLowerCase().replace(/\W/g, '') === z[f].toLowerCase().replace(/\W/g, '');
-      if (z[f] && (!top[f] || z.conf[f] > top.conf[f])) { top[f] = z[f]; if (f === 'name') top.nameLine = z.nameLine; if (f === 'zip') top.zipOdd = z.zipOdd; top.conf[f] = same ? z.conf[f] : 0; }
+      if (z[f] && (!top[f] || z.conf[f] > top.conf[f])) { top[f] = z[f]; if (f === 'name') top.nameLine = z.nameLine; top.conf[f] = same ? z.conf[f] : 0; }
       else if (!same && z[f]) top.conf[f] = 0;
     }
+    top.zipOdd = !!(top.zip && top.state) && !(ZIP_FIRST[top.zip[0]] || '').split(' ').includes(top.state);
+    if (top.zipOdd) top.conf.zip = top.conf.state = 0;
   }
   bmp.close?.();
   return best;
@@ -676,7 +692,7 @@ function process(it, box) {
       if (pick) { fill(it, pick); it.msg = pick.zipOdd ? `ZIP ${pick.zip} doesn’t belong to ${STATES[pick.state]}. Check both.` : ''; }
       else {
         it.hit = null;
-        if (!box) { it.v = {name: r.signature, street: '', city: '', zip: ''}; it.sure = {}; }
+        if (!box) { it.v = {...blankV(), name: r.signature}; it.sure = {}; }
         it.msg = r.found.length ? 'Only your own address was readable here. If the return address is handwritten, type it in the table.'
           : 'No address could be read' + (box ? ' in that box. Try a slightly larger box, or type' : '. Drag a box around it, or, if it is handwritten, type') + ' it in the table.';
       }
@@ -689,12 +705,12 @@ function process(it, box) {
   });
 }
 function fill(it, a) {
-  it.v = {name: a.name, street: a.street, city: a.city, zip: a.zip}; it.hit = a.box;
+  it.v = {name: a.name, street: a.street, city: a.city, state: a.state, zip: a.zip}; it.hit = a.box;
   it.sure = Object.fromEntries(FIELDS.map(f => [f, !!a[f] && a.conf[f] >= SURE]));
 }
 
 /* --- Table --- */
-const blankV = () => ({name: '', street: '', city: '', zip: ''});
+const blankV = () => ({name: '', street: '', city: '', state: '', zip: ''});
 function addFiles(list) {
   const fs = [...list].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?|avif)$/i.test(f.name));
   if (!fs.length) { if (list.length) toast('Those files aren’t images. Add photos as JPEG or PNG.'); return; }
@@ -718,17 +734,19 @@ function draw() {
     if (it.thumb) th.style.backgroundImage = `url(${it.thumb})`; else if (!it.file) th.textContent = 'No image';
     th.setAttribute('aria-label', `Show card ${i + 1}`); th.title = it.title || ''; th.onclick = () => select(it); t0.append(th);
     if (it.state === 'wait' || it.state === 'read') {
-      const c = tr.insertCell(); c.colSpan = 4; const d = document.createElement('div'); d.className = 'busy';
+      const c = tr.insertCell(); c.colSpan = 5; const d = document.createElement('div'); d.className = 'busy';
       d.textContent = it.state === 'wait' ? 'Waiting to be read' : 'Reading…';
       if (it.state === 'read') { const b = document.createElement('div'); b.className = 'bar'; b.append(document.createElement('i')); d.append(b); }
       c.append(d);
     } else for (const f of FIELDS) {
       const inp = document.createElement('input'); inp.value = it.v[f]; inp.dataset.f = f; inp.className = (f === 'zip' ? 'zip ' : '') + (uncertain(it, f) ? 'check' : '');
-      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip') inp.inputMode = 'numeric';
-      inp.oninput = () => { it.v[f] = inp.value; it.sure[f] = f !== 'zip' || /^\d{5}(-\d{4})?$/.test(inp.value.trim()); inp.classList.toggle('check', uncertain(it, f)); save(); };
+      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip') inp.inputMode = 'numeric'; if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
+      inp.oninput = () => {
+        if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
+        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save(); };
       inp.onfocus = () => { if (current !== it) select(it, true); };
       inp.onkeydown = e => { if (e.key === 'Enter') { // Enter confirms the cell and moves on
-        it.sure[f] = !!inp.value.trim() && (f !== 'zip' || /^\d{5}(-\d{4})?$/.test(inp.value.trim())); inp.classList.toggle('check', uncertain(it, f)); save();
+        it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
         const all = [...tb.querySelectorAll('input')]; all[all.indexOf(inp) + 1]?.focus(); } };
       tr.insertCell().append(inp);
     }
@@ -776,7 +794,7 @@ function overlay() {
   setNote(it); $('raw').textContent = it.raw || 'Nothing yet.';
   const o = $('others'), alt = busy ? [] : it.found.filter(a => a.box !== it.hit && !isMine(a)); o.textContent = ''; o.hidden = !alt.length;
   if (alt.length) { const t = document.createElement('p'); t.textContent = 'Also on this card. Click to use it as the sender:'; o.append(t); }
-  for (const a of alt) { const b = document.createElement('button'); b.textContent = [a.nameLine, a.street, a.city, a.zip].filter(Boolean).join(', '); b.onclick = () => { fill(it, a); it.msg = ''; save(); draw(); }; o.append(b); }
+  for (const a of alt) { const b = document.createElement('button'); b.textContent = [a.nameLine, a.street, a.city, a.state, a.zip].filter(Boolean).join(', '); b.onclick = () => { fill(it, a); it.msg = ''; save(); draw(); }; o.append(b); }
   if (shown !== it.id + ':' + it.rot && it.file) show();
 }
 const turn = d => { const it = current; it.rot = (it.rot + d + 360) % 360; it.hit = null; it.found = []; overlay(); show(); };
@@ -815,7 +833,7 @@ $('clear').onclick = () => { const old = items; items = []; current = null; show
 /* --- Saved text (addresses only, in this browser) --- */
 const KEY = 'holiday-card-addresses';
 function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, rows: items.filter(i => i.state === 'done' && FIELDS.some(f => i.v[f])).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb}))})); } catch {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; items = s.rows.map(r => ({...r, id: uid++, found: [], state: 'done', rot: 0})); current = items[0] || null; } } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); current = items[0] || null; } } catch {}
 $('mine').oninput = () => save();
 $('mine').onchange = () => { // re-pick for cards already read
   for (const it of items) if (it.state === 'done' && it.found.length && it.hit) { const cur = it.found.find(a => a.box === it.hit); if (cur && isMine(cur)) { const o = it.found.find(a => !isMine(a)); if (o) { fill(it, o); it.msg = ''; } else { it.v = blankV(); it.sure = {}; it.hit = null; it.msg = 'Only your own address was readable here. If the return address is handwritten, type it in the table.'; } } }
@@ -826,12 +844,13 @@ $('mine').onchange = () => { // re-pick for cards already read
 let tt; function toast(t, label, fn) { const e = $('toast'); e.textContent = t; if (label) { const b = document.createElement('button'); b.textContent = label; b.className = 'quiet'; b.style.cssText = 'color:#fff;padding:0 0 0 12px;min-height:0;background:none'; b.onclick = () => { e.hidden = true; fn(); }; e.append(b); } e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, label ? 7000 : 3500); }
 $('add').onclick = $('choose').onclick = () => $('file').click();
 $('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
-/* --- Camera: phones and tablets use their own camera app, computers get a live view --- */
+/* --- Camera: a live view, one tap per photo. Phones can fall back to their own camera app. --- */
 let stream = null, shots = 0, camTurn = 0;
 const handheld = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 $('snap').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('cam1').onclick = $('cam2').onclick = () => {
-  if (handheld()) { $('snap').click(); return; }
+  const phone = handheld(); $('camera').classList.toggle('phone', phone); $('camapp').hidden = !phone;
+  if (phone && !navigator.mediaDevices?.getUserMedia) { $('snap').click(); return; }
   shots = 0; $('shots').textContent = ''; $('last').hidden = true; $('camera').showModal(); startCam();
 };
 function stopCam() { camTurn++; stream?.getTracks().forEach(t => t.stop()); stream = null; $('vid').srcObject = null; $('shoot').disabled = true; }
@@ -866,11 +885,14 @@ $('shoot').onclick = () => {
   c.toBlob(b => {
     shots++; addFiles([new File([b], 'Camera photo ' + shots + '.jpg', {type: 'image/jpeg'})]);
     $('last').src = render(c, 0, null, 160).toDataURL('image/jpeg', .8); $('last').hidden = false;
-    $('shots').textContent = shots === 1 ? '1 photo added. Take another or choose Done.' : shots + ' photos added.';
+    $('shots').textContent = shots + ' added';
   }, 'image/jpeg', .95);
 };
 $('camdone').onclick = () => $('camera').close();
 $('camera').onclose = () => stopCam();
+$('camapp').onclick = () => { $('camera').close(); $('snap').click(); };
+// Phones stop the camera when the page goes to the background; pick it up again on return.
+document.addEventListener('visibilitychange', () => { if (!$('camera').open) return; if (document.hidden) stopCam(); else startCam(); });
 
 addEventListener('dragover', e => { e.preventDefault(); $('env').classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('env').classList.remove('over'); });
