@@ -37,8 +37,8 @@ dialog::backdrop{background:rgba(16,36,56,.72)}
 .camhead{justify-content:space-between;margin-bottom:12px}
 .camhead h2{font:700 22px/1.2 var(--slab);margin:0}
 .camhead select{font:16px var(--body);color:var(--ink);padding:8px;border:1.5px solid var(--soft);border-radius:4px;background:#fff;max-width:260px;margin-left:6px}
-.live{position:relative;background:var(--ink);min-height:240px;display:grid;place-items:center}
-.live video{display:block;width:100%;max-height:62vh;object-fit:contain}
+.live{position:relative;background:var(--ink);aspect-ratio:3/2;width:min(100%,93vh);margin:0 auto;display:grid;place-items:center}
+.live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .live.shot video{opacity:.25}
 .live p{position:absolute;margin:0;padding:20px;color:#fff;text-align:center;max-width:56ch}
 .camfoot{margin-top:14px}
@@ -54,8 +54,7 @@ dialog.phone{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:no
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 dialog.phone[open]{display:flex;flex-direction:column}
 .phone .camhead{margin-bottom:8px}.phone .camhead h2{font-size:17px}
-.phone .live{flex:1;min-height:0;background:#000}
-.phone .live video{position:absolute;inset:0;height:100%;max-height:none}
+.phone .live{flex:none;width:min(100%,calc((100vh - 200px)*1.5));width:min(100%,calc((100dvh - 200px)*1.5));margin:auto;background:#111}
 .phone .hint{display:none}
 .phone .camfoot{gap:10px}
 .phone #shoot{flex:1 0 100%;min-height:62px;font-size:19px}
@@ -63,13 +62,13 @@ dialog.phone[open]{display:flex;flex-direction:column}
 .phone #shots{flex:1;font-size:15px;white-space:nowrap}
 .phone #camapp{color:#fff;padding:10px 0}
 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
-.cols.empty{grid-template-columns:1fr}
-.drop{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;min-height:min(52vh,420px);padding:32px 20px}
-.drop h2{font:700 24px/1.2 var(--slab);margin:0}
+.cols.empty{grid-template-columns:minmax(0,640px);justify-content:center}
+.drop{display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;aspect-ratio:3/2;padding:16px}
+.drop h2{font:700 clamp(19px,5.4vw,24px)/1.2 var(--slab);margin:0}
 .drop p{margin:0;color:var(--soft);max-width:54ch}
 .viewer .inner{padding:12px}
-.stage{position:relative;display:flex;justify-content:center;background:#eef3f5;min-height:200px;align-items:center;overflow:hidden}
-.stage canvas{display:block;max-width:100%;max-height:60vh;cursor:crosshair;touch-action:none}
+.stage{position:relative;display:flex;justify-content:center;background:#eef3f5;aspect-ratio:3/2;container-type:size;align-items:center;overflow:hidden}
+.stage canvas{display:block;max-width:100cqw;max-height:100cqh;cursor:crosshair;touch-action:none}
 .pic{position:relative;line-height:0}
 .box{position:absolute;pointer-events:none;border:2.5px solid var(--spruce);background:rgba(28,90,73,.1)}
 .box.draw{border-color:var(--berry);background:rgba(173,36,64,.12)}
@@ -115,7 +114,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .own input{font:16px var(--body);color:var(--ink);padding:10px;border:1.5px solid var(--soft);border-radius:4px;width:min(100%,360px);margin-top:6px;background:#fff}
 .own p{margin:6px 0 0;color:var(--soft);font-size:15px;max-width:64ch}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:4px;max-width:90vw}
-@media(max-width:1080px){.cols{grid-template-columns:minmax(0,1fr)}.stage canvas{max-height:46vh}}
+@media(max-width:1080px){.cols{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -134,8 +133,8 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
     <section class="envelope viewer" id="env" aria-label="Card image">
       <div class="inner">
         <div class="drop" id="drop">
-          <h2>Drop card or envelope photos here</h2>
-          <p>Include the return address, usually the top-left corner or the back flap. You can add many at once, or paste one.</p>
+          <h2>Add card or envelope photos</h2>
+          <p>Choose, drop or paste photos that show the return address.</p>
           <div class="actions mid"><button class="main" id="choose">Choose images</button><button id="cam1">Use camera</button></div>
         </div>
         <div id="view" hidden>
@@ -174,7 +173,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T15:06-05:00">December 24, 2026, 3:06 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T15:20-05:00">December 24, 2026, 3:20 PM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
@@ -983,7 +982,8 @@ async function startCam(id) {
 $('cams').onchange = e => startCam(e.target.value);
 $('shoot').onclick = () => {
   const v = $('vid'); if (!v.videoWidth) return;
-  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  const c = document.createElement('canvas'); w = Math.round(Math.min(v.videoWidth, v.videoHeight * 1.5)), h = Math.round(w / 1.5); // the 3:2 area on screen
+  c.width = w; c.height = h; c.getContext('2d').drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, w, h);
   document.querySelector('.live').classList.add('shot'); setTimeout(() => document.querySelector('.live').classList.remove('shot'), 140);
   c.toBlob(b => {
     shots++; addFiles([new File([b], 'Camera photo ' + shots + '.jpg', {type: 'image/jpeg'})]);
