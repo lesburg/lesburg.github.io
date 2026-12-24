@@ -174,11 +174,12 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T14:56-05:00">December 24, 2026, 2:56 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T15:06-05:00">December 24, 2026, 3:06 PM EST</time></p>
   <p id="origin"></p>
+  <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
 </dialog>
-<dialog id="zoom" aria-label="Enlarged card. Tap or press any key to close."><img id="zoomimg" alt="Card image"><p id="zoomnote" hidden>Only this small preview is kept between visits.</p></dialog>
+<dialog id="zoom" aria-label="Enlarged card. Tap or press any key to close."><img id="zoomimg" alt="Card image"><p id="zoomnote" hidden>Only this small preview was saved for this card.</p></dialog>
 <dialog id="camera" aria-labelledby="camh">
   <div class="camhead"><h2 id="camh">Photograph a return address</h2><label id="camwrap" hidden>Camera <select id="cams"></select></label></div>
   <div class="live"><video id="vid" playsinline muted autoplay></video><p id="cammsg" role="status"></p></div>
@@ -732,7 +733,7 @@ function process(it, box) {
       const r = await read(it, box);
       it.raw = r.text;
       if (!box || r.found.length) { it.rot = r.rot; it.found = r.found; }
-      const im = await decode(it.file); it.thumb = render(im, it.rot, null, 160).toDataURL('image/jpeg', .7); im.close?.();
+      const im = await decode(it.file); it.thumb = render(im, it.rot, null, 160).toDataURL('image/jpeg', .7); await keepPhoto(it, im); im.close?.();
       const theirs = r.found.filter(a => !isMine(a)), pick = theirs[0];
       if (pick) { fill(it, pick); it.msg = pick.zipOdd ? `ZIP ${pick.zip} doesn’t belong to ${STATES[pick.state]}. Check both.` : ''; }
       else {
@@ -762,13 +763,39 @@ function setFamily(it) {
   else if (it.fam) { it.v.name = it.v.name.replace(/ Family\s*$/, ''); it.fam = false; }
 }
 
+/* --- Saved photos: a readable copy of each card, in this browser's IndexedDB --- */
+const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+let dbReady = null, warned = false;
+const db = () => dbReady ||= new Promise((ok, no) => {
+  const q = indexedDB.open('address-reader', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('cards'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error);
+}).catch(e => { dbReady = null; throw e; });
+const cards = async (mode, fn) => { const t = (await db()).transaction('cards', mode), q = fn(t.objectStore('cards'));
+  return new Promise((ok, no) => { t.oncomplete = () => ok(q?.result); t.onabort = t.onerror = () => no(t.error); }); };
+async function keepPhoto(it, im) {
+  try {
+    if (!it.copy) { const own = !im; im ||= await decode(it.file); const c = render(im, 0, null, 2200); if (own) im.close?.(); it.copy = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); }
+    if (items.includes(it)) await cards('readwrite', o => o.put(it.copy, it.key));
+  } catch (e) { console.warn(e); if (!warned) { warned = true; toast('This browser couldn’t save the photo. The address is still saved.'); } }
+}
+/* Drops photos whose rows are gone. Runs after the Undo offer has passed, and when the page opens. */
+async function prune() {
+  try { const have = await cards('readonly', o => o.getAllKeys()), live = new Set(items.map(i => i.key)), gone = have.filter(k => !live.has(k));
+    if (gone.length) await cards('readwrite', o => { gone.forEach(k => o.delete(k)); }); } catch (e) { console.warn(e); }
+}
+async function restorePhotos() {
+  await prune(); let any = false;
+  for (const it of [...items]) if (it.key && !it.file && it.thumb) try { const b = await cards('readonly', o => o.get(it.key)); if (b) { it.file = it.copy = b; any = true; } } catch (e) { console.warn(e); break; }
+  if (any) { shown = ''; draw(); show(); }
+}
+
 /* --- Table --- */
 const blankV = () => ({name: '', street: '', city: '', state: '', zip: ''});
 function addFiles(list) {
   const fs = [...list].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?|avif)$/i.test(f.name));
   if (!fs.length) { if (list.length) toast('Those files aren’t images. Add photos as JPEG or PNG.'); return; }
   let first;
-  for (const f of fs) { const it = {id: uid++, file: f, title: f.name, rot: 0, v: blankV(), sure: {}, found: [], raw: ''}; items.push(it); first ||= it; }
+  for (const f of fs) { const it = {id: uid++, key: newKey(), file: f, title: f.name, rot: 0, v: blankV(), sure: {}, found: [], raw: ''}; items.push(it); first ||= it; }
   if (!current || !current.file || current.state === 'done') current = first;
   for (const it of items) if (it.file && !it.state) process(it);
   draw(); show();
@@ -811,7 +838,8 @@ function draw() {
     }
     const x = document.createElement('button'); x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', `Remove row ${i + 1}`);
     x.onclick = () => { items = items.filter(o => o !== it); if (current === it) current = items[Math.min(i, items.length - 1)] || null; save(); draw(); show();
-      toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
+      setTimeout(prune, 15000);
+      toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
   if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] input[data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
@@ -845,7 +873,7 @@ async function show() {
   const it = current; if (!it) return;
   const pic = it.file && !it.broken;
   $('pic').hidden = !pic; $('nopic').hidden = pic; $('tools').hidden = $('draghint').hidden = $('rawd').hidden = !pic;
-  $('nopic').textContent = it.broken ? 'Image can’t be shown' : 'The image for this row isn’t kept between visits.';
+  $('nopic').textContent = it.broken ? 'Image can’t be shown' : it.thumb ? 'Only a small preview was saved for this card.' : 'No image for this row.';
   if (!pic) { shown = ''; return; }
   const k = it.id + ':' + it.rot; if (k === shown) return;
   try {
@@ -870,7 +898,7 @@ function overlay() {
   for (const a of alt) { const b = document.createElement('button'); b.textContent = [a.nameLine, a.street, a.city, a.state, a.zip].filter(Boolean).join(', '); b.onclick = () => { fill(it, a); it.msg = ''; save(); draw(); }; o.append(b); }
   if (shown !== it.id + ':' + it.rot && it.file) show();
 }
-const turn = d => { const it = current; it.rot = (it.rot + d + 360) % 360; it.hit = null; it.found = []; overlay(); show(); };
+const turn = d => { const it = current; it.rot = (it.rot + d + 360) % 360; it.hit = null; it.found = []; save(); overlay(); show(); };
 $('rl').onclick = () => turn(-90); $('rr').onclick = () => turn(90);
 $('again').onclick = () => process(current);
 let start = null;
@@ -901,12 +929,12 @@ $('copy').onclick = async () => {
 };
 $('sort').onclick = () => { items.sort((a, b) => !a.v.name - !b.v.name || a.v.name.localeCompare(b.v.name)); save(); draw(); };
 $('blank').onclick = () => { const it = {id: uid++, v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] input`).focus(); };
-$('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
+$('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(prune, 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
 
 /* --- Saved text (addresses only, in this browser) --- */
 const KEY = 'holiday-card-addresses';
-function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, rows: items.filter(i => i.state === 'done' && FIELDS.some(f => i.v[f])).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam}))})); } catch {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
+function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, rows: items.filter(i => i.state === 'done' && (i.thumb || FIELDS.some(f => i.v[f]))).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam, key: i.key, rot: i.rot}))})); } catch {} }
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: r.rot || 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
   current = items[0] || null; } } catch {}
 $('mine').oninput = () => save();
 $('fam').onchange = () => { items.forEach(setFamily); save(); draw(); };
@@ -978,7 +1006,7 @@ addEventListener('dragover', e => { e.preventDefault(); $('env').classList.add('
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('env').classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); $('env').classList.remove('over'); addFiles(e.dataTransfer.files); });
 addEventListener('paste', e => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } });
-draw(); show();
+draw(); show(); restorePhotos();
 
 </script>
 </body>
