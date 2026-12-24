@@ -46,9 +46,12 @@ dialog::backdrop{background:rgba(16,36,56,.72)}
 footer{text-align:center;padding:0 16px 28px}footer .quiet{color:var(--soft);font-weight:400}
 #aboutbox{width:min(420px,92vw)}#aboutbox h2{font:700 20px/1.2 var(--slab);margin:0 0 12px}#aboutbox p{margin:0 0 10px}#aboutbox button{margin-top:6px}
 .thumb{cursor:zoom-in}
-#zoom{border:0;border-radius:0;padding:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:#000;cursor:zoom-out;overflow:hidden}
-#zoom img{display:block;width:100%;height:100%;object-fit:contain}
-#zoom p{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));margin:0;padding:0 16px;color:#fff;text-align:center;font-size:15px}
+#zoom{border:0;border-radius:0;padding:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:#000;color:#fff;cursor:zoom-out;overflow:hidden}
+#zoom[open]{display:flex;flex-direction:column}
+#zoom img{display:block;width:100%;flex:1;min-height:0;object-fit:contain}
+#zoombar{display:flex;justify-content:center;gap:12px;padding:12px 16px max(16px,env(safe-area-inset-bottom))}
+#zoombar button{flex:1;max-width:220px;min-height:50px}
+#zoom p{margin:0;padding:8px 16px 0;text-align:center;font-size:15px}
 /* On phones the camera fills the screen, with a large shutter button */
 dialog.phone{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:#000;color:#fff;
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -68,11 +71,16 @@ dialog.phone[open]{display:flex;flex-direction:column}
 .drop p{margin:0;color:var(--soft);max-width:54ch}
 .viewer .inner{padding:12px}
 .stage{position:relative;display:flex;justify-content:center;background:#eef3f5;aspect-ratio:3/2;container-type:size;align-items:center;overflow:hidden}
-.stage canvas{display:block;max-width:100cqw;max-height:100cqh;cursor:crosshair;touch-action:none}
+.stage canvas{display:block;max-width:100cqw;max-height:100cqh;cursor:zoom-in}
+.selecting canvas{cursor:crosshair;touch-action:none}
+.stage.selecting{outline:3px solid var(--berry);outline-offset:2px}
+#selcancel{padding:4px 6px;min-height:36px}
 .pic{position:relative;line-height:0}
 .box{position:absolute;pointer-events:none;border:2.5px solid var(--spruce);background:rgba(28,90,73,.1)}
 .box.draw{border-color:var(--berry);background:rgba(173,36,64,.12)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools.row{flex-wrap:nowrap}.icon{flex:none;width:48px;padding:0;display:grid;place-items:center}
+#again{white-space:nowrap}
 .hint{margin:12px 0 0;color:var(--soft);font-size:15px}
 .note{margin:12px 0 0;padding:10px 12px;background:var(--check);border-left:4px solid var(--check-edge);font-size:15px}
 .others{margin-top:12px;display:grid;gap:6px}
@@ -138,13 +146,14 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
           <div class="actions mid"><button class="main" id="choose">Choose images</button><button id="cam1">Use camera</button></div>
         </div>
         <div id="view" hidden>
-          <div class="stage"><div class="pic" id="pic"><canvas id="cv"></canvas><div class="box" id="hit" hidden></div><div class="box draw" id="sel" hidden></div></div><span id="nopic" class="hint" hidden></span></div>
-          <div class="tools" id="tools">
-            <button id="rl">Rotate left</button><button id="rr">Rotate right</button><button id="again">Read whole image</button>
+          <div class="stage" id="stage"><div class="pic" id="pic"><canvas id="cv"></canvas><div class="box" id="hit" hidden></div><div class="box draw" id="sel" hidden></div></div><span id="nopic" class="hint" hidden></span></div>
+          <p class="hint" id="selhint" role="status" hidden>Drag a box around the address on the image. <button class="quiet" id="selcancel">Cancel</button></p>
+          <div class="tools row" id="tools">
+            <button id="rl" class="icon" aria-label="Rotate left" title="Rotate left"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><path d="M3.5 4v5h5"/><path d="M3.9 9a8.6 8.6 0 1 1-.4 5"/></g></svg></button><button id="rr" class="icon" aria-label="Rotate right" title="Rotate right"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)"><path d="M3.5 4v5h5"/><path d="M3.9 9a8.6 8.6 0 1 1-.4 5"/></g></svg></button><button id="again">Read whole image</button>
           </div>
           <p class="note" id="note" role="status" hidden></p>
           <div class="others" id="others" hidden></div>
-          <p class="hint" id="draghint">Wrong address, or nothing found? Drag a box around the return address to read just that part.</p>
+          <p class="hint" id="draghint">Wrong address, or nothing found? Tap the image, then choose Select area.</p>
           <details id="rawd"><summary>All text found on this card</summary><pre id="raw"></pre></details>
         </div>
       </div>
@@ -173,12 +182,12 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T15:20-05:00">December 24, 2026, 3:20 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T15:28-05:00">December 24, 2026, 3:28 PM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
 </dialog>
-<dialog id="zoom" aria-label="Enlarged card. Tap or press any key to close."><img id="zoomimg" alt="Card image"><p id="zoomnote" hidden>Only this small preview was saved for this card.</p></dialog>
+<dialog id="zoom" aria-label="Enlarged card"><img id="zoomimg" alt="Card image"><p id="zoomnote" hidden>Only this small preview was saved for this card.</p><div id="zoombar"><button id="zoomclose">Close</button><button class="main" id="zoomsel">Select area</button></div></dialog>
 <dialog id="camera" aria-labelledby="camh">
   <div class="camhead"><h2 id="camh">Photograph a return address</h2><label id="camwrap" hidden>Camera <select id="cams"></select></label></div>
   <div class="live"><video id="vid" playsinline muted autoplay></video><p id="cammsg" role="status"></p></div>
@@ -739,7 +748,7 @@ function process(it, box) {
         it.hit = null;
         if (!box) { it.v = {...blankV(), name: r.signature}; it.sure = {}; it.fam = false; setFamily(it); }
         it.msg = r.found.length ? 'Only your own address was readable here. If the return address is handwritten, type it in the table.'
-          : 'No address could be read' + (box ? ' in that box. Try a slightly larger box, or type' : '. Drag a box around it, or, if it is handwritten, type') + ' it in the table.';
+          : 'No address could be read' + (box ? ' in that box. Try a slightly larger box, or type' : '. Tap the image and choose Select area to box it, or, if it is handwritten, type') + ' it in the table.';
       }
     } catch (e) {
       console.error(e); it.state = 'done'; it.hit = null;
@@ -850,7 +859,7 @@ function draw() {
 let zoomTurn = 0;
 async function enlarge(it) {
   const turnNo = ++zoomTurn, full = it.file && !it.broken;
-  $('zoomimg').src = it.thumb; $('zoomnote').hidden = !!full; $('zoom').showModal();
+  $('zoomimg').src = it.thumb || $('cv').toDataURL('image/jpeg', .8); $('zoomnote').hidden = !!full; $('zoomsel').hidden = !full; $('zoomsel').disabled = it.state !== 'done'; $('zoom').showModal();
   if (!full) return;
   try {
     const b = await decode(it.file), url = render(b, it.rot, null, 2400).toDataURL('image/jpeg', .9); b.close?.();
@@ -858,9 +867,14 @@ async function enlarge(it) {
   } catch {}
 }
 $('zoom').onclick = () => $('zoom').close();
-$('zoom').onkeydown = e => { e.preventDefault(); $('zoom').close(); };
+$('zoomsel').onclick = () => { $('zoom').close(); selecting(true); $('stage').scrollIntoView({block: 'center'}); };
+/* Select mode: the next drag on the main image boxes the part to read. Otherwise a tap enlarges and a swipe scrolls. */
+let picking = false;
+function selecting(on) { picking = on; $('stage').classList.toggle('selecting', on); $('selhint').hidden = !on; $('draghint').hidden = on || !current?.file || !!current?.broken; }
+$('selcancel').onclick = () => selecting(false);
 $('zoom').onclose = () => { zoomTurn++; $('zoomimg').removeAttribute('src'); };
 function select(it, fromInput) {
+  if (picking && it !== current) selecting(false);
   current = it; document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('on', r.dataset.id == it.id));
   overlay(); show();
   if (!fromInput && innerWidth <= 1080) $('env').scrollIntoView({block: 'start'});
@@ -871,7 +885,7 @@ let shown = '', bmpFor = null, bmp = null;
 async function show() {
   const it = current; if (!it) return;
   const pic = it.file && !it.broken;
-  $('pic').hidden = !pic; $('nopic').hidden = pic; $('tools').hidden = $('draghint').hidden = $('rawd').hidden = !pic;
+  $('pic').hidden = !pic; $('nopic').hidden = pic; $('tools').hidden = $('rawd').hidden = !pic; if (!pic) picking = false; selecting(picking);
   $('nopic').textContent = it.broken ? 'Image can’t be shown' : it.thumb ? 'Only a small preview was saved for this card.' : 'No image for this row.';
   if (!pic) { shown = ''; return; }
   const k = it.id + ':' + it.rot; if (k === shown) return;
@@ -903,10 +917,12 @@ $('again').onclick = () => process(current);
 let start = null;
 const at = e => { const r = $('cv').getBoundingClientRect(); return {x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))}; };
 const boxOf = (a, b) => ({x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y)});
-$('cv').onpointerdown = e => { if (current.state !== 'done') return; start = at(e); $('cv').setPointerCapture(e.pointerId); };
+let dragged = false;
+$('cv').onclick = () => { if (!dragged && !picking) enlarge(current); };
+$('cv').onpointerdown = e => { dragged = false; if (current.state !== 'done' || !(picking || e.pointerType === 'mouse')) return; start = at(e); $('cv').setPointerCapture(e.pointerId); };
 $('cv').onpointermove = e => { if (start) place($('sel'), boxOf(start, at(e))); };
 $('cv').onpointercancel = () => { start = null; $('sel').hidden = true; };
-$('cv').onpointerup = e => { if (!start) return; const b = boxOf(start, at(e)); start = null; if (b.x1 - b.x0 < .03 || b.y1 - b.y0 < .015) { $('sel').hidden = true; return; } place($('sel'), b); process(current, b); };
+$('cv').onpointerup = e => { if (!start) return; const b = boxOf(start, at(e)); start = null; if (b.x1 - b.x0 < .03 || b.y1 - b.y0 < .015) { $('sel').hidden = true; return; } dragged = true; selecting(false); place($('sel'), b); process(current, b); };
 
 /* --- Export --- */
 const table = () => items.map(i => FIELDS.map(f => i.v[f].trim())).filter(r => r.some(Boolean));
