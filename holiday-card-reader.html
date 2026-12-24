@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holiday Card Address Reader</title>
+<title>Address Reader</title>
 <style>
 :root{
   --desk:#dfe8ea; --paper:#ffffff; --ink:#16304a; --soft:#526a7d; --rule:#b9c9d1;
@@ -28,10 +28,8 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--post);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* The envelope: airmail edging is the one flourish on the page */
-.envelope{padding:9px;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--berry) 0 16px,#fff 16px 30px,var(--post) 30px 46px,#fff 46px 60px)}
-.envelope.over{background:var(--spruce)}
-.inner{background:var(--paper);border-radius:2px}
+.envelope.over{outline:3px solid var(--spruce);outline-offset:2px;border-radius:4px}
+.inner{background:var(--paper);border-radius:4px}
 .mid{justify-content:center}
 dialog{border:0;border-top:5px solid var(--spruce);border-radius:4px;padding:18px;width:min(900px,94vw);max-height:96vh;color:var(--ink);background:var(--paper)}
 dialog::backdrop{background:rgba(16,36,56,.72)}
@@ -102,7 +100,11 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .del:hover{color:var(--berry)}
 .busy{padding:12px 10px;color:var(--soft)}
 .bar{height:5px;background:#d6e1e5;margin-top:6px;max-width:320px}.bar i{display:block;height:100%;background:var(--spruce);width:0}
-.key{margin:12px 0 0;color:var(--soft);font-size:15px}
+.export{display:flex;gap:8px;margin-top:12px}
+@media(max-width:520px){.export button{flex:1 1 0;padding:10px 4px;font-size:14px;white-space:nowrap}}
+.opt{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--spruce)}
+.key{margin:6px 0 0;color:var(--soft);font-size:15px}
 .key span{background:var(--check);border:1.5px solid var(--check-edge);border-radius:3px;padding:0 6px;color:var(--ink)}
 .own{margin-top:22px;padding-top:18px;border-top:1px solid var(--rule)}
 .own label{font-weight:600;display:block}
@@ -116,7 +118,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <div class="wrap">
   <header>
     <div>
-      <h1>Holiday Card Address Reader</h1>
+      <h1>Address Reader</h1>
       <p>Add photos of your envelopes and get a table of who sent them. Everything is read on this device; no image is uploaded.</p>
     </div>
     <div class="actions" id="addbar" hidden><button id="cam2">Use camera</button><button class="main" id="add">Add images</button></div>
@@ -148,14 +150,13 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
     <section id="book" hidden aria-label="Address table">
       <div class="bookhead">
         <h2 id="count">Addresses</h2>
-        <div class="actions">
-          <button id="sort">Sort by name</button><button id="copy">Copy table</button><button id="csv">Download CSV</button>
-        </div>
       </div>
       <div class="scroll"><table>
         <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Family name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
+      <div class="export"><button id="sort">Sort by name</button><button id="csv">Download CSV</button><button id="copy">Copy table</button></div>
+      <label class="opt"><input type="checkbox" id="fam"> Add “Family” after each family name</label>
       <p class="key"><span>Highlighted</span> cells are missing or uncertain. Click any cell to correct it.</p>
       <div class="tools"><button id="blank" class="quiet">Add a row by hand</button><button id="clear" class="quiet">Clear table</button></div>
       <div class="own">
@@ -168,8 +169,8 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
-  <h2 id="abouth">Holiday Card Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T14:39-05:00">December 24, 2026, 2:39 PM EST</time></p>
+  <h2 id="abouth">Address Reader</h2>
+  <p>Version: <time id="version" datetime="2026-12-24T14:48-05:00">December 24, 2026, 2:48 PM EST</time></p>
   <p id="origin"></p>
   <button id="aboutok">Close</button>
 </dialog>
@@ -731,7 +732,7 @@ function process(it, box) {
       if (pick) { fill(it, pick); it.msg = pick.zipOdd ? `ZIP ${pick.zip} doesn’t belong to ${STATES[pick.state]}. Check both.` : ''; }
       else {
         it.hit = null;
-        if (!box) { it.v = {...blankV(), name: r.signature}; it.sure = {}; }
+        if (!box) { it.v = {...blankV(), name: r.signature}; it.sure = {}; it.fam = false; setFamily(it); }
         it.msg = r.found.length ? 'Only your own address was readable here. If the return address is handwritten, type it in the table.'
           : 'No address could be read' + (box ? ' in that box. Try a slightly larger box, or type' : '. Drag a box around it, or, if it is handwritten, type') + ' it in the table.';
       }
@@ -746,6 +747,14 @@ function process(it, box) {
 function fill(it, a) {
   it.v = {name: a.name, street: a.street, city: a.city, state: a.state, zip: a.zip}; it.hit = a.box;
   it.sure = Object.fromEntries(FIELDS.map(f => [f, !!a[f] && a.conf[f] >= SURE]));
+  it.fam = false; setFamily(it);
+}
+
+/* Optional " Family" after the name. fam marks the ones added here, so switching off removes only those. */
+function setFamily(it) {
+  const n = it.v.name.trim();
+  if ($('fam').checked) { if (n && !/\bfamily\b/i.test(n)) { it.v.name = n + ' Family'; it.fam = true; } }
+  else if (it.fam) { it.v.name = it.v.name.replace(/ Family\s*$/, ''); it.fam = false; }
 }
 
 /* --- Table --- */
@@ -760,13 +769,14 @@ function addFiles(list) {
   draw(); show();
 }
 const uncertain = (it, f) => it.state === 'done' && (!it.v[f].trim() || !it.sure[f]);
+let redrawing = false;
 function draw() {
   const has = items.length > 0;
   $('book').hidden = !has; $('addbar').hidden = !has; $('cols').classList.toggle('empty', !has);
   $('drop').hidden = has; $('view').hidden = !has;
   $('count').textContent = items.length === 1 ? '1 address' : items.length + ' addresses';
   const act = document.activeElement, keep = act?.dataset?.f ? [act.closest('tr').dataset.id, act.dataset.f, act.selectionStart, act.selectionEnd] : null;
-  const tb = $('rows'); tb.textContent = '';
+  const tb = $('rows'); redrawing = true; tb.textContent = ''; redrawing = false;
   items.forEach((it, i) => {
     const tr = document.createElement('tr'); tr.dataset.id = it.id; if (it === current) tr.className = 'on';
     const t0 = tr.insertCell(), th = document.createElement('button'); th.className = 'thumb';
@@ -787,6 +797,7 @@ function draw() {
           it.v.state = zipState(inp.value.trim()); it.sure.state = true;
           const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
         } inp.classList.toggle('check', uncertain(it, f)); save(); };
+      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; save(); } };
       inp.onfocus = () => { if (current !== it) select(it, true); };
       inp.onkeydown = e => { if (e.key === 'Enter') { // Enter confirms the cell and moves on
         it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
@@ -856,7 +867,7 @@ const table = () => items.map(i => FIELDS.map(f => i.v[f].trim())).filter(r => r
 $('csv').onclick = () => {
   const q = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   const csv = '\ufeff' + [FIELDS.map(f => LABEL[f]), ...table()].map(r => r.map(q).join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = 'holiday-card-addresses.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = 'addresses.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('copy').onclick = async () => {
   const rows = [FIELDS.map(f => LABEL[f]), ...table()], esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -875,10 +886,11 @@ $('clear').onclick = () => { const old = items; items = []; current = null; show
 
 /* --- Saved text (addresses only, in this browser) --- */
 const KEY = 'holiday-card-addresses';
-function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, rows: items.filter(i => i.state === 'done' && FIELDS.some(f => i.v[f])).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb}))})); } catch {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
+function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, rows: items.filter(i => i.state === 'done' && FIELDS.some(f => i.v[f])).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam}))})); } catch {} }
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
   current = items[0] || null; } } catch {}
 $('mine').oninput = () => save();
+$('fam').onchange = () => { items.forEach(setFamily); save(); draw(); };
 $('mine').onchange = () => { // re-pick for cards already read
   for (const it of items) if (it.state === 'done' && it.found.length && it.hit) { const cur = it.found.find(a => a.box === it.hit); if (cur && isMine(cur)) { const o = it.found.find(a => !isMine(a)); if (o) { fill(it, o); it.msg = ''; } else { it.v = blankV(); it.sure = {}; it.hit = null; it.msg = 'Only your own address was readable here. If the return address is handwritten, type it in the table.'; } } }
   save(); draw();
