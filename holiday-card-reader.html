@@ -182,7 +182,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T15:42-05:00">December 24, 2026, 3:42 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T15:53-05:00">December 24, 2026, 3:53 PM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
@@ -682,6 +682,131 @@ function enhance(c, flip = false) {
   return c;
 }
 
+/* --- Round labels: text set around a ring --- */
+/* Finds drawn circles by letting every edge point vote for a center along its gradient. */
+function findCircles(c, limit = 3) {
+  const k = Math.min(1, 700 / Math.max(c.width, c.height)), W = Math.round(c.width * k), H = Math.round(c.height * k);
+  const s = document.createElement('canvas'); s.width = W; s.height = H; const g = s.getContext('2d', {willReadFrequently: true}); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, v = new Float32Array(W * H); for (let i = 0; i < v.length; i++) v[i] = d[i * 4];
+  const pts = [], rMin = Math.max(18, Math.min(W, H) * .06), rMax = Math.min(W, H) * .56;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x;
+    const gx = v[i + 1] - v[i - 1] + .5 * (v[i + 1 - W] - v[i - 1 - W] + v[i + 1 + W] - v[i - 1 + W]), gy = v[i + W] - v[i - W] + .5 * (v[i + W - 1] - v[i - W - 1] + v[i + W + 1] - v[i - W + 1]), m = Math.hypot(gx, gy);
+    if (m > 90) pts.push([x, y, gx / m, gy / m]); }
+  const step = Math.max(1, Math.floor(pts.length / 15000)), A = new Float32Array(W * H);
+  for (let i = 0; i < pts.length; i += step) { const [x, y, nx, ny] = pts[i];
+    for (const q of [1, -1]) for (let r = rMin; r < rMax; r++) { const a = Math.round(x + q * nx * r), b = Math.round(y + q * ny * r); if (a >= 0 && b >= 0 && a < W && b < H) A[b * W + a] += 1 / r; } }
+  const B = new Float32Array(W * H);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { let t = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) t += A[(y + j) * W + x + i]; B[y * W + x] = t; }
+  const out = [];
+  for (let n = 0; n < 6 && out.length < limit; n++) {
+    let bi = 0; for (let i = 0; i < B.length; i++) if (B[i] > B[bi]) bi = i;
+    if (!B[bi]) break;
+    const cx = bi % W, cy = bi / W | 0, cover = new Map();
+    for (const [x, y, nx, ny] of pts) { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy); if (r < rMin || r > rMax || Math.abs(dx * nx + dy * ny) < .93 * r) continue;
+      const b = Math.round(r / (1 + r * .012)); (cover.get(b) || cover.set(b, {r: 0, n: 0, a: new Set()}).get(b)); const o = cover.get(b); o.r += r; o.n++; o.a.add((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI) * 90 | 0); }
+    const rings = [...cover.values()].map(o => ({r: o.r / o.n, f: o.a.size / 91})).filter(o => o.f > .55).sort((a, b) => b.r - a.r);
+    if (rings.length && !out.some(o => Math.hypot(o.x * k - cx, o.y * k - cy) < .15 * rings[0].r && Math.abs(o.r * k - rings[0].r) < .15 * rings[0].r)) out.push({x: cx / k, y: cy / k, r: rings[0].r / k, f: rings[0].f});
+    for (let y = Math.max(0, cy - 15); y < Math.min(H, cy + 16); y++) for (let x = Math.max(0, cx - 15); x < Math.min(W, cx + 16); x++) B[y * W + x] = 0;
+  }
+  return out.sort((a, b) => b.f - a.f || b.r - a.r);
+}
+/* Traces the ring all the way round, so a label photographed at an angle (an ellipse) still unrolls straight. */
+function unroll(c, o) {
+  const d = c.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+  const px = (x, y) => { const a = x | 0, b = y | 0; if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) return 255; const u = x - a, w = y - b, i = (b * W + a) * 4; return (d[i] * (1 - u) + d[i + 4] * u) * (1 - w) + (d[i + W * 4] * (1 - u) + d[i + W * 4 + 4] * u) * w; };
+  const N = 360, basis = t => [1, Math.cos(t), Math.sin(t), Math.cos(2 * t), Math.sin(2 * t)];
+  const val = (fit, t) => basis(t).reduce((s, b, i) => s + b * fit[i], 0);
+  const solve = pts => { // least squares through [angle, radius] points
+    const M = Array.from({length: 5}, () => new Float64Array(6));
+    for (const [t, q] of pts) { const b = basis(t); for (let a = 0; a < 5; a++) { for (let e = 0; e < 5; e++) M[a][e] += b[a] * b[e]; M[a][5] += b[a] * q; } }
+    for (let a = 0; a < 5; a++) { let p = a; for (let e = a; e < 5; e++) if (Math.abs(M[e][a]) > Math.abs(M[p][a])) p = e; [M[a], M[p]] = [M[p], M[a]]; for (let e = 0; e < 5; e++) if (e !== a) { const q = M[e][a] / M[a][a]; for (let z = a; z < 6; z++) M[e][z] -= q * M[a][z]; } }
+    return M.map((row, a) => row[5] / row[a]);
+  };
+  const dark = (t, q) => px(o.x + q * Math.cos(t), o.y + q * Math.sin(t)), angles = Array.from({length: N}, (_, i) => i / N * 2 * Math.PI);
+  const near = (fit, win) => { const pts = []; for (const t of angles) { const r0 = val(fit, t); let best = 255, br = 0;
+    for (let q = -win; q <= win; q += .004) { const p = dark(t, r0 + q * o.r) + Math.abs(q) / win * 40; if (p < best) { best = p; br = r0 + q * o.r; } } if (best < 150) pts.push([t, br]); } return pts.length > N * .4 ? solve(pts) : fit; };
+  const outer = (hi, lo) => { // first ink met coming from outside; stray marks are thrown out step by step
+    let pts = []; for (const t of angles) for (let q = hi; q > lo; q -= .004) if (dark(t, q * o.r) < 120) { pts.push([t, q * o.r]); break; }
+    if (pts.length < N * .4) return null; let fit = [pts.map(q => q[1]).sort((a, b) => a - b)[pts.length >> 1], 0, 0, 0, 0];
+    for (const tol of [.14, .08, .05, .03, .03]) { const k = pts.filter(([t, q]) => { const e = q - val(fit, t); return e < tol * o.r && e > -tol * o.r * (o.hull ? .7 : 1); }); if (k.length < N * .3) break; fit = solve(k); }
+    return fit; };
+  const quality = fit => angles.filter(t => [-.012, -.006, 0, .006, .012].some(q => dark(t, val(fit, t) + q * o.r) < 130)).length;
+  let fit;
+  if (o.hull) { fit = outer(1.15, .4); if (!fit) return null; }
+  else {
+    const tries = [[o.r, 0, 0, 0, 0], outer(1.2, .8)].filter(Boolean).map(f => { for (const w of [.09, .05, .03]) f = near(f, w); return f; });
+    fit = tries.sort((a, b) => quality(b) - quality(a))[0];
+  }
+  const at = t => val(fit, t), top = o.hull ? 1.05 : 1;
+  // Radial ink profile: just inside the ring there is a gap, then the band of text.
+  const ink = []; for (let f = top; f > .45; f -= .005) { let n = 0; for (let i = 0; i < N * 2; i++) { const t = i / N * Math.PI, r = at(t) * f; if (px(o.x + r * Math.cos(t), o.y + r * Math.sin(t)) < 128) n++; } ink.push(n / N / 2); }
+  let i = 0, a = -1, b = -1; const thin = .03;
+  if (!o.hull) while (i < ink.length && ink[i] >= thin) i++; // the ring itself
+  let clear = i;
+  while (i < ink.length) {
+    while (i < ink.length && ink[i] < thin) i++;
+    a = i; let peak = 0; while (i < ink.length && ink[i] >= thin) peak = Math.max(peak, ink[i++]);
+    b = i; if (b - a >= 12 || (b - a >= 8 && peak < .7)) break; // thinner bands are a second ring
+    a = -1; clear = b;
+  }
+  const f0 = a < 0 ? .96 : Math.min(o.hull ? 1.05 : .985, top - (o.wide ? clear + (a - clear) * .35 : a - 4) * .005), f1 = a < 0 || b - a > 70 ? f0 - .3 : top - b * .005 - .025;
+  return {at, px, o, f0, f1};
+}
+/* One straight strip of the text band. out: letter tops point outward (clockwise); otherwise inward (counterclockwise). */
+function strip(u, out, from) {
+  const {f0, f1} = u, h = 64, pad = 16, R = u.o.r, w = Math.round(Math.PI * (f0 + f1) / (f0 - f1) * h);
+  const c = document.createElement('canvas'); c.width = w + 2 * pad; c.height = h + 2 * pad; const g = c.getContext('2d', {willReadFrequently: true}), im = g.createImageData(c.width, c.height), dark = Array.from({length: w}, () => []); im.data.fill(255);
+  for (let x = 0; x < w; x++) { const t = from + (out ? 1 : -1) * x / w * 2 * Math.PI, rr = u.at(t), ct = Math.cos(t), st = Math.sin(t);
+    for (let y = 0; y < h; y++) { const f = out ? f0 - (f0 - f1) * y / h : f1 + (f0 - f1) * y / h, v = u.px(u.o.x + rr * f * ct, u.o.y + rr * f * st), i = ((y + pad) * c.width + x + pad) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; if (v < 120) dark[x].push(y); } }
+  for (let x = 0; x < w; x++) for (const [y0, dir] of [[0, 1], [h - 1, -1]]) { // slivers of the ring left along an edge
+    const has = y => im.data[((y + pad) * c.width + x + pad) * 4] < 190; let n = 0; while (n < 12 && has(y0 + dir * n)) n++;
+    if (n && n < 9) { for (let q = 0; q <= n; q++) { const i = ((y0 + dir * q + pad) * c.width + x + pad) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; } dark[x] = dark[x].filter(y => dir > 0 ? y > n : y < h - 1 - n); } }
+  g.putImageData(im, 0, 0);
+  // Groups of inked columns; small ones floating at mid-height are the dots between parts.
+  const blobs = []; for (let x = 0; x < w; x++) if (dark[x].length) { const l = blobs[blobs.length - 1]; if (l && x - l.x1 <= 2) { l.x1 = x; l.y0 = Math.min(l.y0, dark[x][0]); l.y1 = Math.max(l.y1, dark[x][dark[x].length - 1]); } else blobs.push({x0: x, x1: x, y0: dark[x][0], y1: dark[x][dark[x].length - 1]}); }
+  const tall = blobs.map(b => b.y1 - b.y0).sort((a, b) => a - b)[Math.floor(blobs.length * .7)] || h;
+  const solid = blobs.filter(b => (b.x1 - b.x0) * (b.y1 - b.y0) > tall * tall * .012), cuts = []; let gap = {n: -1, x: 0};
+  solid.forEach((b, i) => { const q = solid[(i + 1) % solid.length], n = (q.x0 - b.x1 + w) % w, mid = (b.y0 + b.y1) / 2;
+    if (n > gap.n) gap = {n, x: (b.x1 + n / 2) % w};
+    if (n > tall * 1.1) cuts.push((b.x1 + n / 2) % w);
+    if (b.y1 - b.y0 < tall * .5 && b.x1 - b.x0 < tall * .6 && Math.abs(mid - h / 2) < tall * .2) { const l = solid[(i - 1 + solid.length) % solid.length]; if (n > tall * .2 && (b.x0 - l.x1 + w) % w > tall * .2) cuts.push((b.x0 + b.x1) / 2); } });
+  return {c, w, pad, from, cuts: cuts.sort((a, b) => a - b), seam: from + (out ? 1 : -1) * gap.x / w * 2 * Math.PI};
+}
+/* Reads the text around one ring, whichever way up each part is set, and hands it to the address finder as ordinary stacked lines. */
+async function readRing(c, o) {
+  let best = null, sure = -1;
+  for (const wide of [false, true]) { // the wider band helps labels photographed at an angle
+    const r = await readRingOnce(c, {...o, wide}), a = r?.found[0], n = a ? ['name', 'street', 'city', 'zip'].reduce((t, f) => t + (a[f] ? Math.max(1, a.conf[f]) : 0), 0) : 0;
+    if (n > sure) { best = r; sure = n; }
+    if (a && ['name', 'street', 'city', 'zip'].every(f => a[f] && a.conf[f] >= SURE)) break;
+  }
+  return best;
+}
+async function readRingOnce(c, o) {
+  const u = unroll(c, o), runs = []; if (!u) return null;
+  for (const out of [true, false]) {
+    const s = strip(u, out, strip(u, out, 0).seam), words = await recognize(s.c, 7), parts = new Map();
+    for (const k of words) { const x = (k.x0 + k.x1) / 2 - s.pad, n = s.cuts.filter(q => q < x).length; if (/[A-Za-z0-9]/.test(k.text)) (parts.get(n) || parts.set(n, []).get(n)).push(k); }
+    for (const ws of parts.values()) { const len = ws.reduce((t, k) => t + k.text.length, 0), conf = ws.reduce((t, k) => t + k.conf * k.text.length, 0) / len;
+      const ang = x => ((s.from + (out ? 1 : -1) * (x - s.pad) / s.w * 2 * Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      if (conf > 55 && len > 1) runs.push({out, conf, len, ws, text: ws.map(k => k.text).join(' '), mid: ang((ws[0].x0 + ws[ws.length - 1].x1) / 2), half: (ws[ws.length - 1].x1 - ws[0].x0) / s.w * Math.PI}); }
+  }
+  // Upside-down readings of the same stretch lose to the surer one.
+  const apart = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 2 * Math.PI - d); };
+  const kept = runs.filter(a => !runs.some(b => b !== a && b.out !== a.out && b.conf * Math.min(b.len, 12) > a.conf * Math.min(a.len, 12) && apart(a.mid, b.mid) < Math.max(a.half, b.half)));
+  const end = kept.findIndex(a => /\d{5}(?:-\d{4})?\W*$/.test(a.text)); if (end < 0) return null;
+  const same = kept.filter(a => a.out === kept[end].out), at = same.indexOf(kept[end]);
+  const order = [...kept.filter(a => a.out !== kept[end].out), ...same.slice(at + 1), ...same.slice(0, at + 1)], lines = [];
+  for (const a of order) { // a part that runs name, street and city together is split
+    let ws = a.ws; const cut = re => { const t = ws.map(k => k.text).join(' '), m = t.match(re); if (!m) return; const n = m[1].trim().split(' ').length; lines.push(ws.slice(0, n)); ws = ws.slice(n); };
+    cut(/^([A-Za-z][A-Za-z .,&'’-]{2,}?)\s+\d+\s.*[A-Za-z]/);
+    cut(/^(\d+\s.*?\b(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|ct|court|blvd|way|pl|place|cir|circle|ter|terrace)\b[.,]*(?:\s+(?:unit|apt|ste|suite|#)\.?\s*#?\w+,?)?)\s+[A-Za-z]{3}.*\d{5}/i);
+    lines.push(ws);
+  }
+  const words = []; lines.forEach((ws, n) => { let x = 0; for (const k of ws) { words.push({text: k.text, conf: k.conf, x0: x, x1: x + k.text.length * 20, y0: n * 60, y1: n * 60 + 40, line: n + 1}); x += k.text.length * 20 + 15; } });
+  return findAddresses(words, 2000, 2000);
+}
+
 async function recognize(canvas, psm) {
   const w = await engine();
   await w.setParameters({tessedit_pageseg_mode: String(psm)});
@@ -699,24 +824,36 @@ const score = r => Math.max(0, ...r.found.map(a => (a.street ? 2 : 0) + (a.zip ?
 /* Reads one image: whole picture (trying other orientations when needed) or a boxed part. */
 async function read(it, box, stale) {
   const bmp = await decode(it.file);
+  let circles = null; // round labels, as fractions of the picture; looked for once
   const pass = async (rot, psm, flip = false) => {
     if (stale()) throw new Error('superseded');
     const c = enhance(render(bmp, rot, box, box ? 2200 : 3000, box ? 4 : 2), flip);
     const words = await recognize(c, psm), r = findAddresses(words, c.width, c.height);
     const f = box || {x0: 0, y0: 0, x1: 1, y1: 1};
     for (const a of r.found) a.box = {x0: f.x0 + a.box.x0 / c.width * (f.x1 - f.x0), x1: f.x0 + a.box.x1 / c.width * (f.x1 - f.x0), y0: f.y0 + a.box.y0 / c.height * (f.y1 - f.y0), y1: f.y0 + a.box.y1 / c.height * (f.y1 - f.y0)};
+    if (circles === null) circles = findCircles(c).map(o => ({x: f.x0 + o.x / c.width * (f.x1 - f.x0), y: f.y0 + o.y / c.height * (f.y1 - f.y0), rx: o.r / c.width * (f.x1 - f.x0), ry: o.r / c.height * (f.y1 - f.y0)}));
     r.rot = rot; r.flip = flip; r.conf = words.length ? words.reduce((s, w) => s + w.conf, 0) / words.length : 0; r.n = words.length;
     return r;
   };
   const other = r => r.found.some(a => !isMine(a));
   let best = await pass(it.rot, box ? 6 : 3);
   const better = r => { if (score(r) > score(best) || (score(r) === score(best) && other(r) && !other(best))) best = r; };
+  if (box && score(best) < 5) circles = circles.slice(0, 1).concat({x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2, rx: (box.x1 - box.x0) / 2, ry: (box.y1 - box.y0) / 2, hull: true}); // a round label with no ring drawn
+  for (const o of circles.slice(0, 2)) {
+    if (stale()) throw new Error('superseded');
+    const m = 1.12, b = {x0: Math.max(0, o.x - o.rx * m), y0: Math.max(0, o.y - o.ry * m), x1: Math.min(1, o.x + o.rx * m), y1: Math.min(1, o.y + o.ry * m)};
+    const c = enhance(render(bmp, it.rot, b, 1500, 4)), q = {x: (o.x - b.x0) / (b.x1 - b.x0) * c.width, y: (o.y - b.y0) / (b.y1 - b.y0) * c.height, r: Math.min(o.rx / (b.x1 - b.x0) * c.width, o.ry / (b.y1 - b.y0) * c.height), hull: o.hull};
+    const r = await readRing(c, q), a = r?.found[0];
+    if (a && a.zip && (a.street || a.name) && zipState(a.zip)) { // a postmark or ornament does not get this far
+      a.box = b; a.round = true; best.found.unshift(a); best.text = [r.text, best.text].filter(Boolean).join('\n\n'); break;
+    }
+  }
   if (score(best) < 5 || !other(best)) better(await pass(it.rot, 11));
   if (score(best) < 4) better(await pass(it.rot, box ? 6 : 3, true)); // the other ink shade
   if (!box && score(best) < 4) for (const d of [90, 270, 180]) { better(await pass((it.rot + d) % 360, 3)); if (score(best) >= 5) break; }
   // Second look: zoom in on the sender's block. Keep the surer reading; where the two differ, mark the cell uncertain.
   const top = best.found.find(a => !isMine(a));
-  if (top) {
+  if (top && !top.round) {
     const b = top.box, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
     const zoom = {x0: Math.max(0, b.x0 - bw * .12), y0: Math.max(0, b.y0 - bh * .14), x1: Math.min(1, b.x1 + bw * .12), y1: Math.min(1, b.y1 + bh * .14)};
     const c = enhance(render(bmp, best.rot, zoom, 1500, 4), best.flip), r = findAddresses(await recognize(c, 6), c.width, c.height), z = r.found.find(a => !isMine(a));
