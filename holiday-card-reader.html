@@ -182,7 +182,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T15:28-05:00">December 24, 2026, 3:28 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-24T15:42-05:00">December 24, 2026, 3:42 PM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
@@ -697,9 +697,10 @@ const isMine = a => { const k = key($('mine').value); return !!k && key(a.street
 const score = r => Math.max(0, ...r.found.map(a => (a.street ? 2 : 0) + (a.zip ? 2 : 0) + (a.city ? 1 : 0)));
 
 /* Reads one image: whole picture (trying other orientations when needed) or a boxed part. */
-async function read(it, box) {
+async function read(it, box, stale) {
   const bmp = await decode(it.file);
   const pass = async (rot, psm, flip = false) => {
+    if (stale()) throw new Error('superseded');
     const c = enhance(render(bmp, rot, box, box ? 2200 : 3000, box ? 4 : 2), flip);
     const words = await recognize(c, psm), r = findAddresses(words, c.width, c.height);
     const f = box || {x0: 0, y0: 0, x1: 1, y1: 1};
@@ -732,13 +733,16 @@ async function read(it, box) {
 }
 
 function process(it, box) {
+  // A newer request for the same card (say, a boxed area while the whole image is being read) replaces this one.
+  const job = it.job = (it.job || 0) + 1, stale = () => it.job !== job;
   it.state = 'wait'; it.progress = 0; draw();
   queue = queue.then(async () => {
-    if (!items.includes(it)) return;
+    if (!items.includes(it) || stale()) return;
     it.state = 'read'; it.boxed = !!box; draw();
     onProgress = p => { it.progress = p; const b = document.querySelector(`tr[data-id="${it.id}"] .bar i`); if (b) b.style.width = Math.round(p * 100) + '%'; if (current === it) setNote(it); };
     try {
-      const r = await read(it, box);
+      const r = await read(it, box, stale);
+      if (stale()) return;
       it.raw = r.text;
       if (!box || r.found.length) { it.rot = r.rot; it.found = r.found; }
       const im = await decode(it.file); it.thumb = render(im, it.rot, null, 160).toDataURL('image/jpeg', .7); await keepPhoto(it, im); im.close?.();
@@ -751,6 +755,7 @@ function process(it, box) {
           : 'No address could be read' + (box ? ' in that box. Try a slightly larger box, or type' : '. Tap the image and choose Select area to box it, or, if it is handwritten, type') + ' it in the table.';
       }
     } catch (e) {
+      if (stale()) return;
       console.error(e); it.state = 'done'; it.hit = null;
       it.msg = e?.name === 'EncodingError' || /decod|source image/i.test(e?.message || '') ? 'This browser can’t open that image format. Save it as JPEG or PNG and add it again.' : 'Reading failed: ' + (e?.message || e) + '. Try “Read whole image”.';
       if (/image format/.test(it.msg)) it.broken = true;
@@ -859,7 +864,7 @@ function draw() {
 let zoomTurn = 0;
 async function enlarge(it) {
   const turnNo = ++zoomTurn, full = it.file && !it.broken;
-  $('zoomimg').src = it.thumb || $('cv').toDataURL('image/jpeg', .8); $('zoomnote').hidden = !!full; $('zoomsel').hidden = !full; $('zoomsel').disabled = it.state !== 'done'; $('zoom').showModal();
+  $('zoomimg').src = it.thumb || $('cv').toDataURL('image/jpeg', .8); $('zoomnote').hidden = !!full; $('zoomsel').hidden = !full; $('zoom').showModal();
   if (!full) return;
   try {
     const b = await decode(it.file), url = render(b, it.rot, null, 2400).toDataURL('image/jpeg', .9); b.close?.();
@@ -913,16 +918,16 @@ function overlay() {
 }
 const turn = d => { const it = current; it.rot = (it.rot + d + 360) % 360; it.hit = null; it.found = []; save(); overlay(); show(); };
 $('rl').onclick = () => turn(-90); $('rr').onclick = () => turn(90);
-$('again').onclick = () => process(current);
+$('again').onclick = () => { selecting(false); process(current); };
 let start = null;
 const at = e => { const r = $('cv').getBoundingClientRect(); return {x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))}; };
 const boxOf = (a, b) => ({x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y)});
-let dragged = false;
+let dragged = false, startRot = 0;
 $('cv').onclick = () => { if (!dragged && !picking) enlarge(current); };
-$('cv').onpointerdown = e => { dragged = false; if (current.state !== 'done' || !(picking || e.pointerType === 'mouse')) return; start = at(e); $('cv').setPointerCapture(e.pointerId); };
+$('cv').onpointerdown = e => { dragged = false; if (!(picking || e.pointerType === 'mouse')) return; startRot = current.rot; start = at(e); $('cv').setPointerCapture(e.pointerId); };
 $('cv').onpointermove = e => { if (start) place($('sel'), boxOf(start, at(e))); };
 $('cv').onpointercancel = () => { start = null; $('sel').hidden = true; };
-$('cv').onpointerup = e => { if (!start) return; const b = boxOf(start, at(e)); start = null; if (b.x1 - b.x0 < .03 || b.y1 - b.y0 < .015) { $('sel').hidden = true; return; } dragged = true; selecting(false); place($('sel'), b); process(current, b); };
+$('cv').onpointerup = e => { if (!start) return; const b = boxOf(start, at(e)); start = null; if (current.rot !== startRot || b.x1 - b.x0 < .03 || b.y1 - b.y0 < .015) { $('sel').hidden = true; return; } dragged = true; selecting(false); place($('sel'), b); process(current, b); };
 
 /* --- Export --- */
 const table = () => items.map(i => FIELDS.map(f => i.v[f].trim())).filter(r => r.some(Boolean));
