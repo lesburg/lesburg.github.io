@@ -45,6 +45,8 @@ dialog::backdrop{background:rgba(16,36,56,.72)}
 .live p{position:absolute;margin:0;padding:20px;color:#fff;text-align:center;max-width:56ch}
 .camfoot{margin-top:14px}
 .camfoot img{height:42px;border:1.5px solid var(--rule);border-radius:2px}
+footer{text-align:center;padding:0 16px 28px}footer .quiet{color:var(--soft);font-weight:400}
+#aboutbox{width:min(420px,92vw)}#aboutbox h2{font:700 20px/1.2 var(--slab);margin:0 0 12px}#aboutbox p{margin:0 0 10px}#aboutbox button{margin-top:6px}
 /* On phones the camera fills the screen, with a large shutter button */
 dialog.phone{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:#000;color:#fff;
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -164,6 +166,13 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
     </section>
   </div>
 </div>
+<footer><button id="about" class="quiet">About</button></footer>
+<dialog id="aboutbox" aria-labelledby="abouth">
+  <h2 id="abouth">Holiday Card Address Reader</h2>
+  <p>Version: <time id="version" datetime="2026-12-24T14:39-05:00">December 24, 2026, 2:39 PM EST</time></p>
+  <p id="origin"></p>
+  <button id="aboutok">Close</button>
+</dialog>
 <dialog id="camera" aria-labelledby="camh">
   <div class="camhead"><h2 id="camh">Photograph a return address</h2><label id="camwrap" hidden>Camera <select id="cams"></select></label></div>
   <div class="live"><video id="vid" playsinline muted autoplay></video><p id="cammsg" role="status"></p></div>
@@ -923,6 +932,11 @@ $('shoot').onclick = () => {
     $('shots').textContent = shots + ' added';
   }, 'image/jpeg', .95);
 };
+$('about').onclick = () => {
+  $('origin').textContent = location.protocol === 'file:' ? 'You are using a downloaded copy, not the website.' : 'Loaded from ' + location.host;
+  $('aboutbox').showModal();
+};
+$('aboutok').onclick = () => $('aboutbox').close();
 $('camdone').onclick = () => $('camera').close();
 $('camera').onclose = () => stopCam();
 $('camapp').onclick = () => { $('camera').close(); $('snap').click(); };
