@@ -376,7 +376,20 @@ I.prototype.getWordFontAttributes=function(){var a=new Ai,b=this.WordFontAttribu
 <script>
 /* ---------- Address parsing: OCR words -> {name, street, city, zip} ---------- */
 const STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico',GU:'Guam',VI:'Virgin Islands'};
-const ZIP_FIRST = {0:'CT MA ME NH NJ NY PR RI VT VI',1:'DE NY PA',2:'DC MD NC SC VA WV',3:'AL FL GA MS TN',4:'IN KY MI OH',5:'IA MN MT ND SD WI DC',6:'IL KS MO NE',7:'AR LA OK TX',8:'AZ CO ID NM NV UT WY TX',9:'AK CA GU HI OR WA'};
+// First three ZIP digits -> state (USPS prefixes, as "first-last" ranges).
+const ZIP3 = Object.entries({NY:'005 100-149',PR:'006-007 009',VI:'008',MA:'010-027 055',RI:'028-029',NH:'030-038',ME:'039-049',VT:'050-054 056-059',CT:'060-069',NJ:'070-089',PA:'150-196',DE:'197-199',DC:'200 202-205 569',VA:'201 220-246',MD:'206-219',WV:'247-268',NC:'270-289',SC:'290-299',GA:'300-319 398-399',FL:'320-339 341-342 344 346-347 349',AL:'350-352 354-369',TN:'370-385',MS:'386-397',KY:'400-427',OH:'430-459',IN:'460-479',MI:'480-499',IA:'500-516 520-528',WI:'530-532 534-535 537-549',MN:'550-551 553-567',SD:'570-577',ND:'580-588',MT:'590-599',IL:'600-620 622-629',MO:'630-631 633-641 644-658',KS:'660-662 664-679',NE:'680-681 683-693',LA:'700-701 703-708 710-714',AR:'716-729',OK:'730-731 734-741 743-749',TX:'733 750-770 772-799 885',CO:'800-816',WY:'820-831',ID:'832-838',UT:'840-847',AZ:'850-853 855-857 859-860 863-865',NM:'870-871 873-875 877-884',NV:'889-891 893-895 897-898',CA:'900-908 910-928 930-961',HI:'967-968',GU:'969',OR:'970-979',WA:'980-986 988-994',AK:'995-999'})
+  .flatMap(([st, rs]) => rs.split(' ').map(q => { const [lo, hi = lo] = q.split('-'); return [+lo, +hi, st]; }));
+const ZIP_ODD = {'06390': 'NY', '83414': 'WY'}; // the few that sit inside a neighbor's range
+const zipState = zip => /^\d{5}/.test(zip || '') ? ZIP_ODD[zip.slice(0, 5)] || (ZIP3.find(([lo, hi]) => +zip.slice(0, 3) >= lo && +zip.slice(0, 3) <= hi) || [])[2] || '' : '';
+/* Checks the state that was read against the ZIP; fills it in from the ZIP when it could not be read. */
+function settle(a) {
+  const st = zipState(a.zip);
+  a.zipOdd = !!(a.zip && a.state) && st !== a.state;
+  if (a.zipOdd) a.conf.zip = a.conf.state = 0;
+  else if (st && !a.state) { a.state = st; a.conf.state = a.conf.zip; a.fromZip = true; }
+  else if (a.zip && !st) a.conf.zip = 0;
+  return a;
+}
 const S_NAMES = new Set('williams jones davis harris adams evans edwards collins morris rogers roberts phillips myers hughes watkins simmons stevens perkins hopkins jenkins matthews mathews daniels stephens andrews owens gibbs banks burns briggs hayes hays james lewis thomas ellis dennis francis reynolds richards wells walters sanders saunders powers waters sims mills parsons higgins hawkins hodges humphries lyons marks meyers nichols norris parks peters rhodes ramos rios torres flores morales rosales cortes reyes santos vargas rojas travis willis wilkins winters byers chambers childs cummings curtis dawkins fields fuchs gaines hastings hicks huggins jacobs jennings justus summers sears stubbs timmons vickers weeks yates mccandless descoteaux'.split(' '));
 const PARTICLES = new Set('van von der den de del della la le da di dos du st st. mac el al bin ter ten vander'.split(' '));
 const stateNames = Object.values(STATES).sort((a, b) => b.length - a.length);
@@ -417,7 +430,12 @@ function parseCityLine(text) {
     }
   }
   if (!state && !zip) return null;
-  if (!state) city = rest;
+  if (!state) {
+    city = rest;
+    // A garbled state ("Boston, M4 02110"): drop it when the ZIP can supply the real one.
+    const st = zipState(zip), bad = rest.match(/^(.*?[A-Za-z]{3}.*?)([\s,.]+)([^\s,]{1,3})$/);
+    if (st && bad && (/,/.test(bad[2]) || /[^A-Za-z]/.test(bad[3]) || (/^[A-Z]{2}$/.test(bad[3]) && (bad[3][0] === st[0] || bad[3][1] === st[1])))) city = bad[1];
+  }
   city = clean(city).replace(/[.,]+$/, '');
   if (!state && (!/^[A-Za-z .'’-]{3,}$/.test(city) || STREET.test(rest))) return null;
   if (!/[A-Za-z]{2}/.test(city) && !(city === '' && state)) return null;
@@ -544,11 +562,10 @@ function findAddresses(words, W, H) {
       name = t; nl = up; used.push(up);
     }
     if (units.length) street = [street, ...units].filter(Boolean).join(', ');
-    const zipOdd = c.zip && c.state && !(ZIP_FIRST[c.zip[0]] || '').split(' ').includes(c.state);
-    found.push({
+    found.push(settle({
       name: familyName(name), street: titleCase(clean(street).replace(/[.,]+$/, m => /\b(?:st|ave|rd|dr|ln|blvd|ct|pl)\.$/i.test(street) ? '.' : '')), city: titleCase(c.city), zip: c.zip, state: c.state, nameLine: clean(name),
-      conf: {name: nl ? nl.conf : 0, street: sl ? sl.conf : 0, city: L.conf, state: zipOdd ? 0 : L.conf, zip: zipOdd ? 0 : L.conf}, zipOdd, box: union(used),
-    });
+      conf: {name: nl ? nl.conf : 0, street: sl ? sl.conf : 0, city: L.conf, state: L.conf, zip: L.conf}, box: union(used),
+    }));
   }
   // The sender's address is normally the one nearest the top-left corner.
   const rank = a => ((a.box.x0 + a.box.x1) / 2 / W + (a.box.y0 + a.box.y1) / 2 / H) - (a.street ? .4 : 0) - (a.zip ? .3 : 0) - (a.city ? .1 : 0);
@@ -601,27 +618,39 @@ function render(bmp, rot, box, max, maxUp = 1) {
   g.scale(s, s); g.translate(-b.x0 * W + W / 2, -b.y0 * H + H / 2); g.rotate(rot * Math.PI / 180); g.drawImage(bmp, -bw / 2, -bh / 2);
   return c;
 }
-/* Evens out shadows and colored paper: gray, divide by local background, stretch contrast. */
-function enhance(c) {
+/* Evens out shadows and colored paper: gray, divide by local background, stretch contrast.
+   Light ink on darker paper is turned into dark on light, decided area by area, so a dark
+   envelope with a white label reads correctly in both places. flip reverses that decision. */
+function enhance(c, flip = false) {
   const g = c.getContext('2d', {willReadFrequently: true}), im = g.getImageData(0, 0, c.width, c.height), d = im.data, n = d.length / 4;
-  const gray = new Uint8ClampedArray(n), hist = new Uint32Array(256);
-  for (let i = 0, j = 0; j < n; i += 4, j++) { gray[j] = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; hist[gray[j]]++; }
-  let acc = 0, med = 0; while ((acc += hist[med]) < n / 2) med++;
-  if (med < 110) for (let j = 0; j < n; j++) gray[j] = 255 - gray[j]; // light ink on dark paper
+  const gray = new Uint8ClampedArray(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) gray[j] = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
   // Background = brightest-ish value of coarse tiles, smoothly interpolated.
-  const T = Math.max(24, Math.round(Math.max(c.width, c.height) / 40)), tw = Math.ceil(c.width / T), th = Math.ceil(c.height / T), bg = new Float32Array(tw * th);
+  const T = Math.max(24, Math.round(Math.max(c.width, c.height) / 40)), tw = Math.ceil(c.width / T), th = Math.ceil(c.height / T), bg = [new Float32Array(tw * th), new Float32Array(tw * th)]; // paper shade as is, and inverted
+  const hists = Array.from({length: tw * th}, () => new Uint32Array(256));
+  for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) hists[(y / T | 0) * tw + (x / T | 0)][gray[y * c.width + x]]++;
+  // Ink is the minority shade: if the outliers around a tile are lighter than its paper, the ink is light.
+  const light = new Uint8Array(tw * th);
   for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
     const h = new Uint32Array(256); let m = 0;
-    for (let y = ty * T; y < Math.min(c.height, (ty + 1) * T); y += 2) for (let x = tx * T; x < Math.min(c.width, (tx + 1) * T); x += 2) { h[gray[y * c.width + x]]++; m++; }
-    let a = 0, v = 255; while (v > 0 && (a += h[v]) < m * .3) v--;
-    bg[ty * tw + tx] = Math.max(v, 40);
+    for (let v = Math.max(0, ty - 1); v <= Math.min(th - 1, ty + 1); v++) for (let u = Math.max(0, tx - 1); u <= Math.min(tw - 1, tx + 1); u++) { const q = hists[v * tw + u]; for (let k = 0; k < 256; k++) { h[k] += q[k]; m += q[k]; } }
+    const pct = f => { let a = 0, k = 0; while (k < 255 && (a += h[k]) < m * f) k++; return k; };
+    const mid = pct(.5), up = pct(.985) - mid, down = mid - pct(.015);
+    light[ty * tw + tx] = (Math.max(up, down) < 20 ? mid < 110 : up > down) !== flip ? 1 : 0;
   }
+  hists.forEach((h, i) => {
+    const m = h.reduce((a, b) => a + b, 0); let a = 0, v = 255; while (v > 0 && (a += h[v]) < m * .3) v--;
+    bg[0][i] = Math.max(v, 40);
+    a = 0; v = 0; while (v < 255 && (a += h[v]) < m * .3) v++;
+    bg[1][i] = Math.max(255 - v, 40);
+  });
   for (let y = 0; y < c.height; y++) {
     const fy = Math.min(th - 1, Math.max(0, y / T - .5)), y0 = fy | 0, y1 = Math.min(th - 1, y0 + 1), ay = fy - y0;
     for (let x = 0; x < c.width; x++) {
       const fx = Math.min(tw - 1, Math.max(0, x / T - .5)), x0 = fx | 0, x1 = Math.min(tw - 1, x0 + 1), ax = fx - x0;
-      const b = (bg[y0 * tw + x0] * (1 - ax) + bg[y0 * tw + x1] * ax) * (1 - ay) + (bg[y1 * tw + x0] * (1 - ax) + bg[y1 * tw + x1] * ax) * ay;
-      const v = Math.max(0, Math.min(255, (gray[y * c.width + x] / b - .35) * 255 / .57)), i = (y * c.width + x) * 4;
+      const inv = light[(y / T | 0) * tw + (x / T | 0)], B = bg[inv], q = gray[y * c.width + x];
+      const b = (B[y0 * tw + x0] * (1 - ax) + B[y0 * tw + x1] * ax) * (1 - ay) + (B[y1 * tw + x0] * (1 - ax) + B[y1 * tw + x1] * ax) * ay;
+      const v = Math.max(0, Math.min(255, ((inv ? 255 - q : q) / b - .35) * 255 / .57)), i = (y * c.width + x) * 4;
       d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
     }
   }
@@ -646,32 +675,33 @@ const score = r => Math.max(0, ...r.found.map(a => (a.street ? 2 : 0) + (a.zip ?
 /* Reads one image: whole picture (trying other orientations when needed) or a boxed part. */
 async function read(it, box) {
   const bmp = await decode(it.file);
-  const pass = async (rot, psm) => {
-    const c = enhance(render(bmp, rot, box, box ? 2200 : 3000, box ? 4 : 2));
+  const pass = async (rot, psm, flip = false) => {
+    const c = enhance(render(bmp, rot, box, box ? 2200 : 3000, box ? 4 : 2), flip);
     const words = await recognize(c, psm), r = findAddresses(words, c.width, c.height);
     const f = box || {x0: 0, y0: 0, x1: 1, y1: 1};
     for (const a of r.found) a.box = {x0: f.x0 + a.box.x0 / c.width * (f.x1 - f.x0), x1: f.x0 + a.box.x1 / c.width * (f.x1 - f.x0), y0: f.y0 + a.box.y0 / c.height * (f.y1 - f.y0), y1: f.y0 + a.box.y1 / c.height * (f.y1 - f.y0)};
-    r.rot = rot; r.conf = words.length ? words.reduce((s, w) => s + w.conf, 0) / words.length : 0; r.n = words.length;
+    r.rot = rot; r.flip = flip; r.conf = words.length ? words.reduce((s, w) => s + w.conf, 0) / words.length : 0; r.n = words.length;
     return r;
   };
   const other = r => r.found.some(a => !isMine(a));
   let best = await pass(it.rot, box ? 6 : 3);
   const better = r => { if (score(r) > score(best) || (score(r) === score(best) && other(r) && !other(best))) best = r; };
   if (score(best) < 5 || !other(best)) better(await pass(it.rot, 11));
+  if (score(best) < 4) better(await pass(it.rot, box ? 6 : 3, true)); // the other ink shade
   if (!box && score(best) < 4) for (const d of [90, 270, 180]) { better(await pass((it.rot + d) % 360, 3)); if (score(best) >= 5) break; }
   // Second look: zoom in on the sender's block. Keep the surer reading; where the two differ, mark the cell uncertain.
   const top = best.found.find(a => !isMine(a));
   if (top) {
     const b = top.box, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
     const zoom = {x0: Math.max(0, b.x0 - bw * .12), y0: Math.max(0, b.y0 - bh * .14), x1: Math.min(1, b.x1 + bw * .12), y1: Math.min(1, b.y1 + bh * .14)};
-    const c = enhance(render(bmp, best.rot, zoom, 1500, 4)), r = findAddresses(await recognize(c, 6), c.width, c.height), z = r.found.find(a => !isMine(a));
+    const c = enhance(render(bmp, best.rot, zoom, 1500, 4), best.flip), r = findAddresses(await recognize(c, 6), c.width, c.height), z = r.found.find(a => !isMine(a));
+    for (const a of [top, z]) if (a?.fromZip) { a.state = ''; a.conf.state = 0; } // looked up again below
     if (z) for (const f of FIELDS) {
       const same = top[f].toLowerCase().replace(/\W/g, '') === z[f].toLowerCase().replace(/\W/g, '');
       if (z[f] && (!top[f] || z.conf[f] > top.conf[f])) { top[f] = z[f]; if (f === 'name') top.nameLine = z.nameLine; top.conf[f] = same ? z.conf[f] : 0; }
       else if (!same && z[f]) top.conf[f] = 0;
     }
-    top.zipOdd = !!(top.zip && top.state) && !(ZIP_FIRST[top.zip[0]] || '').split(' ').includes(top.state);
-    if (top.zipOdd) top.conf.zip = top.conf.state = 0;
+    settle(top);
   }
   bmp.close?.();
   return best;
@@ -743,7 +773,11 @@ function draw() {
       inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip') inp.inputMode = 'numeric'; if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
-        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save(); };
+        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value);
+        if (f === 'zip' && it.sure.zip && !it.v.state.trim() && zipState(inp.value.trim())) { // a typed ZIP fills an empty state
+          it.v.state = zipState(inp.value.trim()); it.sure.state = true;
+          const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
+        } inp.classList.toggle('check', uncertain(it, f)); save(); };
       inp.onfocus = () => { if (current !== it) select(it, true); };
       inp.onkeydown = e => { if (e.key === 'Enter') { // Enter confirms the cell and moves on
         it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
@@ -833,7 +867,8 @@ $('clear').onclick = () => { const old = items; items = []; current = null; show
 /* --- Saved text (addresses only, in this browser) --- */
 const KEY = 'holiday-card-addresses';
 function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, rows: items.filter(i => i.state === 'done' && FIELDS.some(f => i.v[f])).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb}))})); } catch {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); current = items[0] || null; } } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
+  current = items[0] || null; } } catch {}
 $('mine').oninput = () => save();
 $('mine').onchange = () => { // re-pick for cards already read
   for (const it of items) if (it.state === 'done' && it.found.length && it.hit) { const cur = it.found.find(a => a.box === it.hit); if (cur && isMine(cur)) { const o = it.found.find(a => !isMine(a)); if (o) { fill(it, o); it.msg = ''; } else { it.v = blankV(); it.sure = {}; it.hit = null; it.msg = 'Only your own address was readable here. If the return address is handwritten, type it in the table.'; } } }
