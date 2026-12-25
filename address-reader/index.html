@@ -227,7 +227,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-25T08:47-05:00">December 25, 2026, 8:47 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-25T09:00-05:00">December 25, 2026, 9:00 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <button id="aboutok">Close</button>
@@ -1218,17 +1218,17 @@ $('cv').onpointerup = e => { if (!start) return; const b = boxOf(start, at(e)); 
 const table = () => items.map(i => FIELDS.map(f => i.v[f].trim())).filter(r => r.some(Boolean));
 /* Hands over a file. A page opened from the iPhone Home Screen has no download list, so it offers the share sheet there. */
 async function deliver(blob, name) {
+  const f = new File([blob], name, {type: blob.type}); // carries the name and its ending, for browsers that ignore the download name
   if (navigator.standalone) {
-    const f = new File([blob], name, {type: blob.type});
     if (navigator.canShare?.({files: [f]})) try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 $('csv').onclick = () => {
   const q = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   const when = d => { if (!d) return ''; const t = new Date(d), n = x => String(x).padStart(2, '0'); return `${t.getFullYear()}-${n(t.getMonth() + 1)}-${n(t.getDate())} ${n(t.getHours())}:${n(t.getMinutes())}`; };
   const rows = items.filter(i => FIELDS.some(f => i.v[f].trim())).map(i => [...FIELDS.map(f => i.v[f].trim()), when(i.added), when(i.edited)]);
-  const csv = '\ufeff' + [[...FIELDS.map(f => LABEL[f]), 'Added', 'Last edited'], ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const csv = '\ufeff' + [[...FIELDS.map(f => LABEL[f]), 'Added', 'Last edited'].map(q).join(','), ...rows.map(r => r.map((c, i) => FIELDS[i] === 'zip' && c ? '"' + c.replace(/"/g, '""') + '"' : q(c)).join(','))].join('\r\n'); // ZIP codes are always quoted, as text
   deliver(new Blob([csv], {type: 'text/csv'}), 'addresses.csv');
 };
 $('copy').onclick = async () => {
