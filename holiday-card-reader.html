@@ -100,10 +100,11 @@ td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
 tr.on td{background:#e7f0ee}
 td:first-child{width:74px;padding-left:8px} td:last-child{width:48px}
 .c-name{width:18%}.c-city{width:17%}.c-state{width:62px}.c-zip{width:82px}
-td input{width:100%;font:16px/1.3 var(--body);color:var(--ink);padding:9px 8px;border:1.5px solid transparent;border-radius:3px;background:transparent}
-td input:hover{border-color:var(--rule)}
-td input:focus{background:#fff;border-color:var(--post);outline:none;box-shadow:0 0 0 2px rgba(44,95,158,.25)}
-td input.check{background:var(--check);border-color:var(--check-edge)}
+td label{display:block}td label span{display:none}
+td input,td textarea{display:block;width:100%;font:16px/1.3 var(--body);color:var(--ink);padding:9px 8px;border:1.5px solid transparent;border-radius:3px;background:transparent}
+td input:hover,td textarea:hover{border-color:var(--rule)}
+td input:focus,td textarea:focus{background:#fff;border-color:var(--post);outline:none;box-shadow:0 0 0 2px rgba(44,95,158,.25)}
+td input.check,td textarea.check{background:var(--check);border-color:var(--check-edge)}
 .zip{font-variant-numeric:tabular-nums}
 .thumb{padding:0;border:1.5px solid var(--rule);width:58px;height:42px;min-height:0;background:#eef3f5 center/cover no-repeat;border-radius:2px;display:block;font-size:12px;color:var(--soft)}
 tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
@@ -111,8 +112,31 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .del:hover{color:var(--berry)}
 .busy{padding:12px 10px;color:var(--soft)}
 .bar{height:5px;background:#d6e1e5;margin-top:6px;max-width:320px}.bar i{display:block;height:100%;background:var(--spruce);width:0}
+.seg{display:inline-flex;border:1.5px solid var(--soft);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px;padding:6px 16px;background:none;color:var(--ink);font-weight:400}
+.seg button+button{border-left:1.5px solid var(--soft)}
+.seg button[aria-pressed=true]{background:var(--spruce);color:#fff;font-weight:600}
+.seg button:focus-visible{outline-offset:-4px}
+/* Card view: the same rows laid out as cards, every field shown in full */
+.scroll.cards{overflow:visible;background:none;border:0}
+.cards table{display:block;min-width:0}.cards thead{display:none}
+.cards tbody{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));align-items:start}
+.cards tr{display:grid;grid-template-columns:84px minmax(0,1fr) 44px 76px 40px;gap:10px 8px;padding:12px;background:var(--paper);border:1.5px solid var(--rule);border-radius:6px}
+.cards tr.on{border-color:var(--spruce);box-shadow:0 0 0 1px var(--spruce)}
+.cards td,.cards tr.on td{display:block;width:auto;padding:0;border:0;background:none;min-width:0}
+.cards td:first-child{grid-column:1;align-self:end}.cards td:last-child{grid-column:5;grid-row:1;justify-self:end}
+.cards .f-name,.cards .f-busy{grid-column:2/5}.cards .f-street{grid-column:1/-1}.cards .f-city{grid-column:1/3}.cards .f-state{grid-column:3}.cards .f-zip{grid-column:4/-1}
+.cards td label span{display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-bottom:3px}
+.cards td input,.cards td textarea{border-color:var(--rule);background:#fff}
+.cards td input.check,.cards td textarea.check{background:var(--check);border-color:var(--check-edge)}
+.cards td input:focus,.cards td textarea:focus{border-color:var(--post)}
+.cards textarea{resize:none;overflow:hidden;overflow-wrap:anywhere}
+.cards .thumb{width:84px;height:56px}
+.cards .f-city textarea,.cards td input.zip,.cards .f-state input{padding-left:7px;padding-right:7px}
+@media(max-width:359px){.cards tr{grid-template-columns:60px minmax(0,1fr) 44px 74px 40px;gap:10px 6px;padding:10px}.cards .thumb{width:60px;height:42px}}
 .export{display:flex;gap:8px;margin-top:12px}
 @media(max-width:520px){.export button{flex:1 1 0;padding:10px 4px;font-size:14px;white-space:nowrap}}
+@media(max-width:359px){.export{gap:5px}.export button{font-size:12.5px;padding:10px 2px}}
 .opt{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}
 .opt input{width:20px;height:20px;margin:0;accent-color:var(--spruce)}
 .key{margin:6px 0 0;color:var(--soft);font-size:15px}
@@ -162,14 +186,15 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
     <section id="book" hidden aria-label="Address table">
       <div class="bookhead">
         <h2 id="count">Addresses</h2>
+        <div class="seg" role="group" aria-label="View"><button id="vtable">Table</button><button id="vcards">Cards</button></div>
       </div>
-      <div class="scroll"><table>
+      <div class="scroll" id="list"><table>
         <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Family name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <div class="export"><button id="sort">Sort by name</button><button id="csv">Download CSV</button><button id="copy">Copy table</button></div>
       <label class="opt"><input type="checkbox" id="fam"> Add “Family” after each family name</label>
-      <p class="key"><span>Highlighted</span> cells are missing or uncertain. Click any cell to correct it.</p>
+      <p class="key"><span>Highlighted</span> fields are missing or uncertain. Tap any field to correct it.</p>
       <div class="tools"><button id="blank" class="quiet">Add a row by hand</button><button id="clear" class="quiet">Clear table</button></div>
       <div class="own">
         <label for="mine">Your own street address (optional)</label>
@@ -182,7 +207,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 <footer><button id="about" class="quiet">About</button></footer>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-24T16:09-05:00">December 24, 2026, 4:09 PM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-25T08:22-05:00">December 25, 2026, 8:22 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
@@ -1024,7 +1049,18 @@ function addFiles(list) {
 }
 const uncertain = (it, f) => it.state === 'done' && (!it.v[f].trim() || !it.sure[f]);
 let redrawing = false;
+/* Table or cards. Until one is chosen, phones start with cards, which need no sideways scrolling. */
+let view = '';
+const asCards = () => (view || (innerWidth <= 600 ? 'cards' : 'table')) === 'cards';
+function setView(v) { view = v; save(); draw(); }
+$('vtable').onclick = () => setView('table');
+$('vcards').onclick = () => setView('cards');
+/* Text boxes in the cards grow to show everything typed in them. */
+function grow(list) { list.forEach(e => { e.style.height = 'auto'; }); const h = list.map(e => e.scrollHeight + e.offsetHeight - e.clientHeight); list.forEach((e, i) => { if (h[i]) e.style.height = h[i] + 'px'; }); }
+let wide = innerWidth;
+addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if ($('list').classList.contains('cards') !== asCards()) draw(); else grow([...$('rows').querySelectorAll('textarea')]); });
 function draw() {
+  const cards = asCards(); $('list').classList.toggle('cards', cards); $('vcards').setAttribute('aria-pressed', cards); $('vtable').setAttribute('aria-pressed', !cards);
   const has = items.length > 0;
   $('book').hidden = !has; $('addbar').hidden = !has; $('cols').classList.toggle('empty', !has);
   $('drop').hidden = has; $('view').hidden = !has;
@@ -1037,26 +1073,27 @@ function draw() {
     if (it.thumb) th.style.backgroundImage = `url(${it.thumb})`; else if (!it.file) th.textContent = 'No image';
     th.setAttribute('aria-label', `Show card ${i + 1}`); th.title = it.title || ''; th.onclick = () => { if (it.thumb) { select(it, true); enlarge(it); } else select(it); }; t0.append(th);
     if (it.state === 'wait' || it.state === 'read') {
-      const c = tr.insertCell(); c.colSpan = 5; const d = document.createElement('div'); d.className = 'busy';
+      const c = tr.insertCell(); c.colSpan = 5; c.className = 'f-busy'; const d = document.createElement('div'); d.className = 'busy';
       d.textContent = it.state === 'wait' ? 'Waiting to be read' : 'Reading…';
       if (it.state === 'read') { const b = document.createElement('div'); b.className = 'bar'; b.append(document.createElement('i')); d.append(b); }
       c.append(d);
     } else for (const f of FIELDS) {
-      const inp = document.createElement('input'); inp.value = it.v[f]; inp.dataset.f = f; inp.className = (f === 'zip' ? 'zip ' : '') + (uncertain(it, f) ? 'check' : '');
+      const long = cards && f !== 'state' && f !== 'zip', inp = document.createElement(long ? 'textarea' : 'input'); if (long) inp.rows = 1; inp.enterKeyHint = 'next'; inp.value = it.v[f]; inp.dataset.f = f; inp.className = (f === 'zip' ? 'zip ' : '') + (uncertain(it, f) ? 'check' : '');
       inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip') inp.inputMode = 'numeric'; if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
+        if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
         it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value);
         if (f === 'zip' && it.sure.zip && !it.v.state.trim() && zipState(inp.value.trim())) { // a typed ZIP fills an empty state
           it.v.state = zipState(inp.value.trim()); it.sure.state = true;
           const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
         } inp.classList.toggle('check', uncertain(it, f)); save(); };
-      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; save(); } };
+      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; if (long) grow([inp]); save(); } };
       inp.onfocus = () => { if (current !== it) select(it, true); };
-      inp.onkeydown = e => { if (e.key === 'Enter') { // Enter confirms the cell and moves on
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); // Enter confirms the cell and moves on
         it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
-        const all = [...tb.querySelectorAll('input')]; all[all.indexOf(inp) + 1]?.focus(); } };
-      tr.insertCell().append(inp);
+        const all = [...tb.querySelectorAll('[data-f]')]; all[all.indexOf(inp) + 1]?.focus(); } };
+      const td = tr.insertCell(), lab = document.createElement('label'), cap = document.createElement('span'); td.className = 'f-' + f; cap.textContent = LABEL[f]; lab.append(cap, inp); td.append(lab);
     }
     const x = document.createElement('button'); x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', `Remove row ${i + 1}`);
     x.onclick = () => { items = items.filter(o => o !== it); if (current === it) current = items[Math.min(i, items.length - 1)] || null; save(); draw(); show();
@@ -1064,7 +1101,8 @@ function draw() {
       toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
-  if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] input[data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
+  if (cards) grow([...tb.querySelectorAll('textarea')]);
+  if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] [data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
   const busy = items.some(i => i.state !== 'done');
   $('csv').disabled = $('copy').disabled = busy;
   if (current) overlay();
@@ -1157,13 +1195,13 @@ $('copy').onclick = async () => {
   }
 };
 $('sort').onclick = () => { items.sort((a, b) => !a.v.name - !b.v.name || a.v.name.localeCompare(b.v.name)); save(); draw(); };
-$('blank').onclick = () => { const it = {id: uid++, v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] input`).focus(); };
+$('blank').onclick = () => { const it = {id: uid++, v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] [data-f]`).focus(); };
 $('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(prune, 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
 
 /* --- Saved text (addresses only, in this browser) --- */
 const KEY = 'holiday-card-addresses';
-function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, rows: items.filter(i => i.state === 'done' && (i.thumb || FIELDS.some(f => i.v[f]))).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam, key: i.key, rot: i.rot}))})); } catch {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: r.rot || 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
+function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, view, rows: items.filter(i => i.state === 'done' && (i.thumb || FIELDS.some(f => i.v[f]))).map(i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam, key: i.key, rot: i.rot}))})); } catch {} }
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; view = s.view || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: r.rot || 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
   current = items[0] || null; } } catch {}
 $('mine').oninput = () => save();
 $('fam').onchange = () => { items.forEach(setFamily); save(); draw(); };
