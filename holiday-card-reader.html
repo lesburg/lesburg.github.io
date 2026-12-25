@@ -17,8 +17,8 @@
 body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 var(--body)}
 .wrap{max-width:1480px;margin:0 auto;padding:28px clamp(16px,3vw,44px) 48px}
 header{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:22px;position:relative}
-/* The icon is 28px, centered on the title line; the area that responds to a tap is 44px. */
-#about{position:absolute;top:calc(var(--title)*.55 - 23.7px);right:-8px;width:44px;height:44px;min-height:0;padding:8px;border:0;background:none;color:var(--soft)}
+/* The icon is 28px, set slightly above the middle of the title line; the area that responds to a tap is 44px. */
+#about{position:absolute;top:calc(var(--title)*.55 - 26.7px);right:-8px;width:44px;height:44px;min-height:0;padding:8px;border:0;background:none;color:var(--soft)}
 #about svg{display:block;width:28px;height:28px}
 #about:hover:not(:disabled){background:none;color:var(--spruce)}
 header h1{padding-right:52px}
@@ -212,7 +212,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-25T08:31-05:00">December 25, 2026, 8:31 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-25T08:33-05:00">December 25, 2026, 8:33 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them.</p>
   <button id="aboutok">Close</button>
