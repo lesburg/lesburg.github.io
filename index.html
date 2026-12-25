@@ -11,13 +11,14 @@
 <meta name="apple-mobile-web-app-title" content="Address Reader">
 <style>
 body { margin: 0; padding: 28px 20px; font: 18px/1.5 -apple-system, system-ui, sans-serif; color: #222; background: #fff; }
-a { display: inline-block; padding: 12px 20px; border-radius: 12px; background: #dfeaf5; color: #234a72; text-decoration: none; }
+a { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 20px 10px 12px; border-radius: 12px; background: #dfeaf5; color: #234a72; text-decoration: none; }
+a img { width: 40px; height: 40px; border-radius: 9px; }
 a:hover, a:active { background: #d0e0f0; }
-@media (max-width: 699px) { body { padding: 20px 16px; } a { display: block; text-align: center; } }
+@media (max-width: 699px) { body { padding: 20px 16px; } a { display: flex; } }
 @media (min-width: 700px) { body { padding: 56px 64px; } }
 </style>
 </head>
 <body>
-<a href="address-reader/">Address Reader</a>
+<a href="address-reader/"><img src="address-reader/apple-touch-icon.png?v=2" alt="" width="40" height="40">Address Reader</a>
 </body>
 </html>
