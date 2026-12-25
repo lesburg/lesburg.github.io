@@ -225,7 +225,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-25T09:02-05:00">December 25, 2026, 9:02 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-25T09:06-05:00">December 25, 2026, 9:06 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <button id="aboutok">Close</button>
@@ -1115,7 +1115,7 @@ function draw() {
       c.append(d);
     } else for (const f of FIELDS) {
       const long = cards && f !== 'state' && f !== 'zip', inp = document.createElement(long ? 'textarea' : 'input'); if (long) inp.rows = 1; inp.enterKeyHint = handheld() ? 'done' : 'next'; inp.value = it.v[f]; inp.dataset.f = f; inp.className = (f === 'zip' ? 'zip ' : '') + (uncertain(it, f) ? 'check' : '');
-      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip' && !/iPhone|iPod/.test(navigator.userAgent)) inp.inputMode = 'numeric'; // the iPhone number pad has no Done key and no hyphen if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
+      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip' && !/iPhone|iPod/.test(navigator.userAgent)) inp.inputMode = 'numeric'; /* the iPhone number pad has no Done key and no hyphen */ if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
         if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
@@ -1327,6 +1327,25 @@ const handheld = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(
 /* --- Phone keyboard: its return key says Done and closes it, and so does tapping an empty spot --- */
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type === 'text')) ? a : null; };
 $('mine').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+/* The iPhone's own up and down arrows skip fields that are scrolled out of sight, such as State and ZIP in the table.
+   When they jump over a field, go to the one that comes next instead. */
+const iphone = /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+let left = null, leftAt = 0, pressedAt = 0, steering = false;
+for (const t of ['touchstart', 'pointerdown', 'mousedown']) document.addEventListener(t, () => { pressedAt = Date.now(); }, {capture: true, passive: true});
+$('rows').addEventListener('focusout', e => { if (!steering && !redrawing && e.target.dataset.f) { left = e.target; leftAt = Date.now(); } });
+$('rows').addEventListener('focusin', e => {
+  if (!iphone || !e.target.dataset.f) return;
+  const all = [...$('rows').querySelectorAll('[data-f]')]; let at = all.indexOf(e.target);
+  if (!steering && left && Date.now() - leftAt < 400 && Date.now() - pressedAt > 700) {
+    const from = all.indexOf(left), step = Math.sign(at - from);
+    if (from >= 0 && Math.abs(at - from) > 1) { steering = true; try { all[from + step].focus(); } finally { steering = false; } return; }
+  }
+  // Keep the neighboring field of the row in sight too, on the side being moved toward, so the arrows can find it.
+  const list = $('list'); if (list.classList.contains('cards')) return;
+  const back = left && Date.now() - leftAt < 400 && all.indexOf(left) > at, near = all[at + (back ? -1 : 1)]; if (near?.closest('tr') !== e.target.closest('tr')) return;
+  const L = list.getBoundingClientRect(), a = e.target.getBoundingClientRect(), b = near.getBoundingClientRect();
+  if (back) list.scrollLeft -= Math.min(Math.max(0, L.left + 8 - b.left), Math.max(0, L.right - a.right)); else list.scrollLeft += Math.min(Math.max(0, b.right + 8 - L.right), Math.max(0, a.left - L.left));
+});
 let touchAt = null;
 document.addEventListener('touchstart', e => { const t = e.touches[0]; touchAt = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, {passive: true});
 document.addEventListener('touchend', e => { const t = e.changedTouches[0], a = typing();
