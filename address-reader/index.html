@@ -149,8 +149,6 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .export{display:flex;gap:8px;margin-top:12px}.export+.export{margin-top:8px}
 .facts,.f-meta{white-space:pre-line}.facts{margin:10px 0 0;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
 .cards .f-meta{grid-column:1/-1;color:var(--soft);font-size:13px;line-height:1.4}
-#kb{position:fixed;top:0;right:10px;z-index:5;display:flex;gap:8px;padding:6px;border-radius:8px;background:var(--desk);border:1.5px solid var(--rule);will-change:transform}
-#kb[hidden]{display:none}#kb button{min-height:40px;padding:6px 16px}
 @media(max-width:520px){.export button{flex:1 1 0;padding:10px 4px;font-size:14px;white-space:nowrap}}
 @media(max-width:359px){.export{gap:5px}.export button{font-size:12.5px;padding:10px 2px}}
 .opt{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}
@@ -227,7 +225,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-25T09:00-05:00">December 25, 2026, 9:00 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-25T09:02-05:00">December 25, 2026, 9:02 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <button id="aboutok">Close</button>
@@ -239,7 +237,6 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
   <p class="hint">Hold the envelope flat and close, so the return address is large and sharp. The picture isn’t mirrored, so the text should read normally.</p>
   <div class="camfoot"><button class="main" id="shoot" disabled>Take photo</button><button id="camdone">Done</button><img id="last" alt="Last photo taken" hidden><span id="shots" role="status"></span><button id="camapp" class="quiet" hidden>Use camera app</button></div>
 </dialog>
-<div id="kb" hidden><button id="kbnext">Next</button><button class="main" id="kbdone">Done</button></div>
 <div id="toast" role="status" hidden></div>
 <noscript>This page needs JavaScript to read images.</noscript>
 
@@ -1118,7 +1115,7 @@ function draw() {
       c.append(d);
     } else for (const f of FIELDS) {
       const long = cards && f !== 'state' && f !== 'zip', inp = document.createElement(long ? 'textarea' : 'input'); if (long) inp.rows = 1; inp.enterKeyHint = handheld() ? 'done' : 'next'; inp.value = it.v[f]; inp.dataset.f = f; inp.className = (f === 'zip' ? 'zip ' : '') + (uncertain(it, f) ? 'check' : '');
-      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip') inp.inputMode = 'numeric'; if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
+      inp.setAttribute('aria-label', `${LABEL[f]}, row ${i + 1}`); inp.autocomplete = 'off'; inp.spellcheck = false; if (f === 'zip' && !/iPhone|iPod/.test(navigator.userAgent)) inp.inputMode = 'numeric'; // the iPhone number pad has no Done key and no hyphen if (f === 'state') { inp.maxLength = 2; inp.autocapitalize = 'characters'; }
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
         if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
@@ -1327,18 +1324,8 @@ $('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 /* --- Camera: a live view, one tap per photo. Phones can fall back to their own camera app. --- */
 let stream = null, shots = 0, camTurn = 0;
 const handheld = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
-/* --- Phone keyboard: a Done button sits just above it, and tapping an empty spot closes it --- */
+/* --- Phone keyboard: its return key says Done and closes it, and so does tapping an empty spot --- */
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type === 'text')) ? a : null; };
-function placeKb() {
-  const a = typing(), on = !!a && handheld(); $('kb').hidden = !on; if (!on) return;
-  $('kbnext').hidden = !a.dataset.f; const v = window.visualViewport, bottom = v ? v.offsetTop + v.height : innerHeight;
-  $('kb').style.transform = `translateY(${Math.round(bottom - $('kb').offsetHeight - 8)}px)`;
-}
-document.addEventListener('focusin', placeKb); document.addEventListener('focusout', () => setTimeout(placeKb, 60));
-window.visualViewport?.addEventListener('resize', placeKb); window.visualViewport?.addEventListener('scroll', placeKb);
-$('kb').onmousedown = e => e.preventDefault(); // keep the field focused until the button acts
-$('kbdone').onclick = () => { const a = typing(); if (a) { if (a.dataset.f) confirmField(a); a.blur(); } placeKb(); };
-$('kbnext').onclick = () => { const a = typing(); if (a) { confirmField(a); nextField(a); } };
 $('mine').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 let touchAt = null;
 document.addEventListener('touchstart', e => { const t = e.touches[0]; touchAt = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, {passive: true});
