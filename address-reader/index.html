@@ -110,13 +110,13 @@ pre{white-space:pre-wrap;font:14px/1.5 var(--font);margin:8px 0 0;padding:10px 1
 .bookhead h2{font:700 22px/1.2 var(--font);margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .scroll{position:relative;overflow-x:auto;background:var(--paper);border-top:5px solid var(--spruce);border-radius:3px}
-table{width:100%;border-collapse:collapse;min-width:calc((449px + var(--name-w,124px) + 8px)/.83)} /* the city column takes 17%; this leaves the street its full width */
+table{width:100%;border-collapse:collapse;min-width:calc((446px + var(--name-w,124px) + 8px)/.83)} /* the city column takes 17%; this leaves the street its full width */
 .f-name label{min-width:calc(var(--name-w,124px) - 8px)}
 th{font:600 15px/1.3 var(--font);text-align:left;padding:12px 10px 10px;border-bottom:1.5px solid var(--ink)}
 td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
 tr.on td{background:#e7f0ee}
-td:first-child{width:74px;padding-left:8px} td:last-child{width:48px}
-.c-name{width:18%}.c-city{width:17%}.c-state{width:62px}.c-zip{width:82px}
+td:first-child{width:74px;padding-left:8px} td:last-child{width:40px;padding-left:0;padding-right:0}
+.c-name{width:18%}.c-city{width:17%}.c-state{width:66px}th.c-state{padding-right:2px}.c-zip{width:82px}
 td label{display:block}td label span{display:none}
 td input,td textarea{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:9px 8px;border:1.5px solid transparent;border-radius:3px;background:transparent}
 td input:hover,td textarea:hover{border-color:var(--rule)}
@@ -129,6 +129,10 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .del:hover{color:var(--berry)}
 .busy{padding:12px 10px;color:var(--soft)}
 .bar{height:5px;background:#d6e1e5;margin-top:6px;max-width:320px}.bar i{display:block;height:100%;background:var(--spruce);width:0}
+.sortby{display:flex;align-items:center;gap:5px;width:100%;min-height:44px;margin:-12px 0 -10px;padding:0;border:0;border-radius:3px;background:none;font:inherit;text-align:left;white-space:nowrap}
+.sortby:hover{background:none;color:var(--spruce)}
+.sortby span{width:9px;height:7px;flex:none;background:currentColor;opacity:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+[aria-sort] .sortby span{opacity:1}[aria-sort=descending] .sortby span{transform:scaleY(-1)}
 #find{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:10px 46px 10px 10px;margin:0;border:1.5px solid var(--soft);border-radius:4px;background:#fff;-webkit-appearance:none;appearance:none}
 #find::-webkit-search-cancel-button{display:none}
 .find{position:relative;margin:0 0 10px}
@@ -220,10 +224,10 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
       <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search addresses" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="findx" aria-label="Clear search" title="Clear search" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M6.7 6.7l6.6 6.6M13.3 6.7l-6.6 6.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <p id="nomatch" class="hint" role="status" hidden></p>
       <div class="scroll" id="list"><table>
-        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name" data-sort="name"><button class="sortby">Name<span aria-hidden="true"></span></button></th><th scope="col" data-sort="street"><button class="sortby">Street address<span aria-hidden="true"></span></button></th><th scope="col" class="c-city" data-sort="city"><button class="sortby">City<span aria-hidden="true"></span></button></th><th scope="col" class="c-state" data-sort="state"><button class="sortby">State<span aria-hidden="true"></span></button></th><th scope="col" class="c-zip" data-sort="zip"><button class="sortby">ZIP<span aria-hidden="true"></span></button></th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
-      <div class="export"><button id="sort">Sort by name</button><button id="csv">Download CSV</button><button id="copy">Copy table</button></div>
+      <div class="export"><button id="csv">Download CSV</button><button id="copy">Copy table</button></div>
       <div class="export"><button id="backup">Export with photos</button><button id="restore">Import</button></div>
       <label class="opt"><input type="checkbox" id="fam"> Add “Family” after each name</label>
       <p class="key"><span>Highlighted</span> fields are missing or uncertain. Tap any field to correct it.</p>
@@ -238,7 +242,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:55-05:00">December 26, 2026, 10:55 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T10:58-05:00">December 26, 2026, 10:58 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2912,6 +2916,7 @@ function confirmField(inp) {
    and no word that starts with ! or - does. Case and accents don't matter. */
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toLowerCase();
 function filterRows() {
+  showSort();
   const words = plain($('find').value).split(/\s+/).filter(w => w && !/^[!\-–—]$/.test(w)).map(w => /^[!\-–—]/.test(w) ? {not: true, w: w.slice(1)} : {w}), act = document.activeElement?.closest?.('#rows tr')?.dataset.id; let shownRows = 0; $('findx').hidden = !$('find').value;
   for (const tr of $('rows').rows) {
     const it = items.find(i => i.id == tr.dataset.id), text = plain([...FIELDS.map(f => it.v[f]), STATES[it.v.state] || ''].join(' ')), hit = words.every(({w, not}) => text.includes(w) !== !!not);
@@ -2969,7 +2974,7 @@ function draw() {
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
         if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
-        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it); if (f === 'name') fitNames();
+        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it); if (f === 'name') fitNames(); showSort();
         if (f === 'zip' && it.sure.zip && !it.v.state.trim() && zipState(inp.value.trim())) { // a typed ZIP fills an empty state
           it.v.state = zipState(inp.value.trim()); it.sure.state = true;
           const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
@@ -3092,7 +3097,15 @@ $('copy').onclick = async () => {
     toast(ok ? 'Table copied.' : 'The browser blocked copying. Use Download CSV.');
   }
 };
-$('sort').onclick = () => { items.sort((a, b) => !a.v.name - !b.v.name || a.v.name.localeCompare(b.v.name)); save(); draw(); };
+/* Table headings sort the list: first tap ascending, next tap reversed. Blanks always go last. The arrow shows only while the list is really in that order. */
+let sortBy = '', sortDown = false;
+const compareBy = (f, down) => (a, b) => { const x = a.v[f].trim(), y = b.v[f].trim(); return !x - !y || (x === y ? 0 : x.localeCompare(y, undefined, {numeric: true, sensitivity: 'base'}) * (down ? -1 : 1)); };
+const inOrder = () => { const c = sortBy && compareBy(sortBy, sortDown); return !!c && items.every((it, i) => !i || c(items[i - 1], it) <= 0); };
+function showSort() { const ok = inOrder(); document.querySelectorAll('th[data-sort]').forEach(th => { if (ok && th.dataset.sort === sortBy) th.setAttribute('aria-sort', sortDown ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort'); }); }
+document.querySelectorAll('.sortby').forEach(b => { b.onclick = () => {
+  const f = b.closest('th').dataset.sort; sortDown = f === sortBy && inOrder() ? !sortDown : false; sortBy = f;
+  items.sort((x, y) => compareBy(f, sortDown)(x, y) || compareBy('name', false)(x, y)); save(); draw();
+}; });
 $('blank').onclick = () => { clearSearch(); const it = {id: uid++, key: newKey(), added: now(), v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] [data-f]`).focus(); };
 $('clear').onclick = () => { $('find').value = ''; const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(() => prune(), 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
 
@@ -3158,8 +3171,8 @@ async function importFile(f) {
 const worthSaving = i => i.state === 'done' && !!(i.thumb || FIELDS.some(f => i.v[f]));
 const record = i => ({v: i.v, sure: i.sure, title: i.title, thumb: i.thumb, fam: i.fam, key: i.key, rot: i.rot, added: i.added, edited: i.edited, size: i.size});
 const KEY = 'holiday-card-addresses';
-function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, view, rows: items.filter(worthSaving).map(record)})); return true; } catch { return false; } }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; view = s.view || ''; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: r.rot || 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
+function save() { try { localStorage.setItem(KEY, JSON.stringify({mine: $('mine').value, family: $('fam').checked, view, sortBy, sortDown, rows: items.filter(worthSaving).map(record)})); return true; } catch { return false; } }
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { $('mine').value = s.mine || ''; $('fam').checked = !!s.family; view = s.view || ''; sortBy = FIELDS.includes(s.sortBy) ? s.sortBy : ''; sortDown = !!s.sortDown; items = s.rows.map(r => ({...r, v: {...blankV(), ...r.v}, id: uid++, found: [], state: 'done', rot: r.rot || 0})); for (const i of items) if (!i.v.state && zipState(i.v.zip)) { i.v.state = zipState(i.v.zip); i.sure = {...i.sure, state: !!i.sure?.zip}; } // rows saved before there was a State column
   for (const i of items) { // rows saved before dates were kept: the key holds the time the photo was added
     const t = i.key && parseInt(i.key.slice(0, 8), 36); if (!i.added && t > Date.UTC(2026, 0) && t <= Date.now()) i.added = new Date(t).toISOString(); i.key ||= newKey(); }
   current = items[0] || null; save(); } } catch {}
