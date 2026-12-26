@@ -110,7 +110,8 @@ pre{white-space:pre-wrap;font:14px/1.5 var(--font);margin:8px 0 0;padding:10px 1
 .bookhead h2{font:700 22px/1.2 var(--font);margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .scroll{position:relative;overflow-x:auto;background:var(--paper);border-top:5px solid var(--spruce);border-radius:3px}
-table{width:100%;border-collapse:collapse;min-width:690px}
+table{width:100%;border-collapse:collapse;min-width:calc((449px + var(--name-w,124px) + 8px)/.83)} /* the city column takes 17%; this leaves the street its full width */
+.f-name label{min-width:calc(var(--name-w,124px) - 8px)}
 th{font:600 15px/1.3 var(--font);text-align:left;padding:12px 10px 10px;border-bottom:1.5px solid var(--ink)}
 td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
 tr.on td{background:#e7f0ee}
@@ -140,8 +141,8 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .cards tr{display:grid;grid-template-columns:84px minmax(0,1fr) 44px 76px 40px;gap:10px 8px;padding:12px;background:var(--paper);border:1.5px solid var(--rule);border-radius:6px}
 .cards tr.on{border-color:var(--spruce);box-shadow:0 0 0 1px var(--spruce)}
 .cards td,.cards tr.on td{display:block;width:auto;padding:0;border:0;background:none;min-width:0}
-.cards td:first-child{grid-column:1;align-self:end}.cards td:last-child{grid-column:5;grid-row:1;justify-self:end}
-.cards .f-name,.cards .f-busy{grid-column:2/5}.cards .f-street{grid-column:1/-1}.cards .f-city{grid-column:1/3}.cards .f-state{grid-column:3}.cards .f-zip{grid-column:4/-1}
+.cards td:first-child{grid-column:1;align-self:end}.cards td:last-child{grid-column:5;grid-row:1;justify-self:end;align-self:start;z-index:1;margin:-12px -10px 0 0}.cards .del{width:44px;min-height:32px;height:32px}
+.cards .f-name{grid-column:2/-1;grid-row:1}.cards .f-name label{min-width:0}.cards .f-busy{grid-column:2/5}.cards .f-street{grid-column:1/-1}.cards .f-city{grid-column:1/3}.cards .f-state{grid-column:3}.cards .f-zip{grid-column:4/-1}
 .cards td label span{display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-bottom:3px}
 .cards td input,.cards td textarea{border-color:var(--rule);background:#fff}
 .cards td input.check,.cards td textarea.check{background:var(--check);border-color:var(--check-edge)}
@@ -211,12 +212,12 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
         <div class="seg" role="group" aria-label="View"><button id="vtable">Table</button><button id="vcards">Cards</button></div>
       </div>
       <div class="scroll" id="list"><table>
-        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Family name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
+        <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <div class="export"><button id="sort">Sort by name</button><button id="csv">Download CSV</button><button id="copy">Copy table</button></div>
       <div class="export"><button id="backup">Export with photos</button><button id="restore">Import</button></div>
-      <label class="opt"><input type="checkbox" id="fam"> Add “Family” after each family name</label>
+      <label class="opt"><input type="checkbox" id="fam"> Add “Family” after each name</label>
       <p class="key"><span>Highlighted</span> fields are missing or uncertain. Tap any field to correct it.</p>
       <div class="tools"><button id="blank" class="quiet">Add a row by hand</button><button id="clear" class="quiet">Clear table</button></div>
       <div class="own">
@@ -229,7 +230,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:20-05:00">December 26, 2026, 10:20 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T10:28-05:00">December 26, 2026, 10:28 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2444,7 +2445,7 @@ function findAddresses(words, W, H) {
 <script>
 /* ---------- App ---------- */
 const $ = id => document.getElementById(id);
-const FIELDS = ['name', 'street', 'city', 'state', 'zip'], LABEL = {name: 'Family name', street: 'Street address', city: 'City', state: 'State', zip: 'ZIP'};
+const FIELDS = ['name', 'street', 'city', 'state', 'zip'], LABEL = {name: 'Name', street: 'Street address', city: 'City', state: 'State', zip: 'ZIP'};
 const validCell = (f, v) => f === 'zip' ? /^\d{5}(-\d{4})?$/.test(v.trim()) : f === 'state' ? Object.hasOwn(STATES, v.trim()) : true;
 const SURE = 70; // below this OCR confidence a cell is highlighted
 let items = [], current = null, uid = 1, queue = Promise.resolve();
@@ -2881,6 +2882,13 @@ function confirmField(inp) {
   it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
 }
 function nextField(inp) { const all = [...$('rows').querySelectorAll('[data-f]')]; all[all.indexOf(inp) + 1]?.focus(); }
+/* The table's name column is as wide as the longest name. */
+let ruler = null;
+function fitNames() {
+  const inp = $('rows').querySelector('[data-f=name]'); if (!inp || $('list').classList.contains('cards')) return;
+  ruler ||= document.createElement('canvas').getContext('2d'); const c = getComputedStyle(inp); ruler.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+  const w = Math.max(0, ...items.map(i => ruler.measureText(i.v.name).width)); $('list').style.setProperty('--name-w', Math.round(Math.min(420, Math.max(124, w + 32))) + 'px');
+}
 let redrawing = false;
 /* Table or cards. Until one is chosen, phones start with cards, which need no sideways scrolling. */
 let view = '';
@@ -2916,12 +2924,12 @@ function draw() {
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
         if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
-        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it);
+        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it); if (f === 'name') fitNames();
         if (f === 'zip' && it.sure.zip && !it.v.state.trim() && zipState(inp.value.trim())) { // a typed ZIP fills an empty state
           it.v.state = zipState(inp.value.trim()); it.sure.state = true;
           const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
         } inp.classList.toggle('check', uncertain(it, f)); save(); };
-      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; if (long) grow([inp]); save(); } };
+      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; if (long) grow([inp]); fitNames(); save(); } };
       inp.onfocus = () => { if (current !== it) select(it, true); };
       inp.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); confirmField(inp); if (handheld()) inp.blur(); else nextField(inp); };
       const td = tr.insertCell(), lab = document.createElement('label'), cap = document.createElement('span'); td.className = 'f-' + f; cap.textContent = LABEL[f]; lab.append(cap, inp); td.append(lab);
@@ -2933,7 +2941,7 @@ function draw() {
       toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
-  if (cards) grow([...tb.querySelectorAll('textarea')]);
+  if (cards) grow([...tb.querySelectorAll('textarea')]); else fitNames();
   if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] [data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
   const busy = items.some(i => i.state !== 'done');
   for (const id of ['csv', 'copy', 'backup', 'restore']) $(id).disabled = busy;
