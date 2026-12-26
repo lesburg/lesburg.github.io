@@ -230,7 +230,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:28-05:00">December 26, 2026, 10:28 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T10:37-05:00">December 26, 2026, 10:37 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2730,7 +2730,7 @@ const score = r => Math.max(0, ...r.found.map(a => (a.street ? 2 : 0) + (a.zip ?
 
 /* Reads one image: whole picture (trying other orientations when needed) or a boxed part. */
 async function read(it, box, stale) {
-  const bmp = await decode(it.file);
+  const bmp = await picture(it);
   let circles = null; // round labels, as fractions of the picture; looked for once
   const pass = async (rot, psm, flip = false) => {
     if (stale()) throw new Error('superseded');
@@ -2796,7 +2796,7 @@ function process(it, box) {
       if (stale()) return;
       it.raw = r.text;
       if (!box || r.found.length) { it.rot = r.rot; it.found = r.found; }
-      const im = await decode(it.file); if (!it.copy) it.size ||= [im.width, im.height]; it.thumb = render(im, it.rot, null, 160).toDataURL('image/jpeg', .7); await keepPhoto(it, im); im.close?.();
+      const im = await picture(it); if (!it.copy) it.size ||= [im.width, im.height]; it.thumb = render(im, it.rot, null, 160).toDataURL('image/jpeg', .7); await keepPhoto(it, im); im.close?.();
       const theirs = r.found.filter(a => !isMine(a)), pick = theirs[0];
       if (pick) { fill(it, pick); it.msg = pick.zipOdd ? `ZIP ${pick.zip} doesn’t belong to ${STATES[pick.state]}. Check both.` : ''; }
       else {
@@ -2837,21 +2837,39 @@ const db = () => dbReady ||= new Promise((ok, no) => {
 }).catch(e => { dbReady = null; throw e; });
 const cards = async (mode, fn) => { const t = (await db()).transaction('cards', mode), q = fn(t.objectStore('cards'));
   return new Promise((ok, no) => { t.oncomplete = () => ok(q?.result); t.onabort = t.onerror = () => no(t.error); }); };
+/* Photos are stored as plain bytes. (Stored as file objects, some browsers later lose track of them.) */
+const storeCard = async (key, blob) => { const bytes = await blob.arrayBuffer(); await cards('readwrite', o => o.put({type: blob.type || 'image/jpeg', bytes}, key)); };
+async function loadCard(key) {
+  if (!key) return null; const c = await cards('readonly', o => o.get(key)); if (!c) return null;
+  if (!(c instanceof Blob)) return new Blob([c.bytes], {type: c.type});
+  const b = new Blob([await c.arrayBuffer()], {type: c.type || 'image/jpeg'}); storeCard(key, b).catch(e => console.warn(e)); return b; // saved by an earlier version
+}
+const free = c => { c.width = c.height = 0; }; // phones allow only so much canvas memory
+/* The full photo, ready to draw. If the copy in hand is missing or no longer readable, it is loaded again. */
+async function picture(it) {
+  if (it.file) try { return await decode(it.file); } catch (e) { console.warn(e); }
+  const b = await loadCard(it.key); if (!b) throw new Error('no photo'); const im = await decode(b); it.file = it.copy = b; return im;
+}
 async function keepPhoto(it, im) {
   try {
-    if (!it.copy) { const own = !im; im ||= await decode(it.file); const c = render(im, 0, null, 2200); if (own) im.close?.(); it.copy = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); }
-    if (items.includes(it)) await cards('readwrite', o => o.put(it.copy, it.key));
+    if (!it.copy) {
+      const own = !im; im ||= await picture(it); const c = render(im, 0, null, 2200); if (own) im.close?.();
+      const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); free(c); if (!b) throw new Error('the photo could not be prepared'); it.copy = b;
+    }
+    if (items.includes(it)) await storeCard(it.key, it.copy);
   } catch (e) { console.warn(e); if (!warned) { warned = true; toast('This browser couldn’t save the photo. The address is still saved.'); } }
 }
 /* Drops photos whose rows are gone. Runs after the Undo offer has passed, and when the page opens. */
-async function prune() {
-  try { const have = await cards('readonly', o => o.getAllKeys()), live = new Set(items.map(i => i.key)), gone = have.filter(k => !live.has(k));
+async function prune(old) {
+  try { const have = await cards('readonly', o => o.getAllKeys()), live = new Set(items.map(i => i.key)), gone = have.filter(k => !live.has(k) && !(old && Date.now() - parseInt(String(k).slice(0, 8), 36) < 36e5)); // on opening, leave recent ones: another tab may still be reading them
     if (gone.length) await cards('readwrite', o => { gone.forEach(k => o.delete(k)); }); } catch (e) { console.warn(e); }
 }
 async function restorePhotos() {
-  await prune(); let any = false;
-  for (const it of [...items]) if (it.key && !it.file && it.thumb) try { const b = await cards('readonly', o => o.get(it.key)); if (b) { it.file = it.copy = b; any = true; } } catch (e) { console.warn(e); break; }
-  if (any) { shown = ''; draw(); show(); }
+  await prune(true);
+  for (const it of [...items]) if (!it.file && it.thumb && items.includes(it)) {
+    try { const b = await loadCard(it.key); if (b && !it.file) it.file = it.copy = b; } catch (e) { console.warn(e); } // one bad photo must not stop the rest
+    it.looked = true; if (it === current) { shown = ''; overlay(); show(); }
+  }
 }
 
 /* --- Dates and other details kept with each card --- */
@@ -2937,7 +2955,7 @@ function draw() {
     if (cards && it.state === 'done') { const m = tr.insertCell(); m.className = 'f-meta'; m.textContent = dates(it); }
     const x = document.createElement('button'); x.className = 'del'; x.textContent = '×'; x.setAttribute('aria-label', `Remove row ${i + 1}`);
     x.onclick = () => { items = items.filter(o => o !== it); if (current === it) current = items[Math.min(i, items.length - 1)] || null; save(); draw(); show();
-      setTimeout(prune, 15000);
+      setTimeout(() => prune(), 15000);
       toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
@@ -2949,14 +2967,16 @@ function draw() {
 }
 /* Full-screen view of a card: the small preview at once, then the full photo if it is still in memory. */
 let zoomTurn = 0;
+let zoomUrl = '';
 async function enlarge(it) {
-  const turnNo = ++zoomTurn, full = it.file && !it.broken;
-  $('zoomimg').src = it.thumb || $('cv').toDataURL('image/jpeg', .8); $('zoomnote').hidden = !!full; $('zoomsel').hidden = !full; $('zoom').showModal();
-  if (!full) return;
+  const turnNo = ++zoomTurn, note = $('zoomnote'), open = () => turnNo === zoomTurn && $('zoom').open;
+  $('zoomimg').src = it.thumb || $('cv').toDataURL('image/jpeg', .8); $('zoomsel').hidden = !it.file || it.broken; note.textContent = 'Loading the full photo…'; note.hidden = false; $('zoom').showModal();
   try {
-    const b = await decode(it.file), url = render(b, it.rot, null, 2400).toDataURL('image/jpeg', .9); b.close?.();
-    if (turnNo === zoomTurn && $('zoom').open) $('zoomimg').src = url;
-  } catch {}
+    if (it.broken) throw new Error('unreadable');
+    const b = await picture(it), c = render(b, it.rot, null, 2400); b.close?.(); const out = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); free(c);
+    if (!out) throw new Error('no memory'); if (!open()) return;
+    URL.revokeObjectURL(zoomUrl); zoomUrl = URL.createObjectURL(out); $('zoomimg').src = zoomUrl; note.hidden = true; $('zoomsel').hidden = false; if (it === current) show();
+  } catch (e) { if (open()) note.textContent = e?.message === 'no photo' ? 'Only this small preview was saved for this card.' : 'The full photo couldn’t be loaded, so this is the small preview. Close it and try again.'; }
 }
 $('zoom').onclick = () => $('zoom').close();
 $('zoomsel').onclick = () => { $('zoom').close(); selecting(true); $('stage').scrollIntoView({block: 'center'}); };
@@ -2964,7 +2984,7 @@ $('zoomsel').onclick = () => { $('zoom').close(); selecting(true); $('stage').sc
 let picking = false;
 function selecting(on) { picking = on; $('stage').classList.toggle('selecting', on); $('selhint').hidden = !on; $('draghint').hidden = on || !current?.file || !!current?.broken; }
 $('selcancel').onclick = () => selecting(false);
-$('zoom').onclose = () => { zoomTurn++; $('zoomimg').removeAttribute('src'); };
+$('zoom').onclose = () => { zoomTurn++; $('zoomimg').removeAttribute('src'); URL.revokeObjectURL(zoomUrl); zoomUrl = ''; };
 function select(it, fromInput) {
   if (picking && it !== current) selecting(false);
   current = it; document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('on', r.dataset.id == it.id));
@@ -2978,13 +2998,14 @@ async function show() {
   const it = current; if (!it) return;
   const pic = it.file && !it.broken;
   $('pic').hidden = !pic; $('nopic').hidden = pic; $('tools').hidden = $('rawd').hidden = !pic; if (!pic) picking = false; selecting(picking);
-  $('nopic').textContent = it.broken ? 'Image can’t be shown' : it.thumb ? 'Only a small preview was saved for this card.' : 'No image for this row.';
+  $('nopic').textContent = it.broken ? 'Image can’t be shown' : !it.thumb ? 'No image for this row.' : it.looked || !it.key ? 'Only a small preview was saved for this card.' : 'Loading the photo…';
   if (!pic) { shown = ''; return; }
   const k = it.id + ':' + it.rot; if (k === shown) return;
   try {
-    if (bmpFor !== it.id) { const b = await decode(it.file); if (current !== it) { b.close?.(); return; } bmp?.close?.(); bmp = b; bmpFor = it.id; }
-  } catch { return; }
-  const c = render(bmp, it.rot, null, 1800), cv = $('cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); shown = k; overlay();
+    if (bmpFor !== it.id) { const b = await picture(it); if (current !== it) { b.close?.(); return; } bmp?.close?.(); bmp = b; bmpFor = it.id; }
+  } catch (e) { console.warn(e); if (current === it) { $('pic').hidden = true; $('nopic').hidden = false; $('nopic').textContent = 'The photo couldn’t be loaded. Tap the thumbnail to try again.'; shown = ''; } return; }
+  if (current !== it || bmpFor !== it.id) return;
+  const c = render(bmp, it.rot, null, 1800), cv = $('cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); free(c); shown = k; overlay();
 }
 function setNote(it) {
   const n = $('note'), busy = it.state === 'read' || it.state === 'wait';
@@ -3046,7 +3067,7 @@ $('copy').onclick = async () => {
 };
 $('sort').onclick = () => { items.sort((a, b) => !a.v.name - !b.v.name || a.v.name.localeCompare(b.v.name)); save(); draw(); };
 $('blank').onclick = () => { const it = {id: uid++, key: newKey(), added: now(), v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] [data-f]`).focus(); };
-$('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(prune, 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
+$('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(() => prune(), 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
 
 /* --- Export with photos, and import: one JSON file holding every row, its dates and its photo --- */
 const asDataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
@@ -3055,7 +3076,7 @@ $('backup').onclick = async () => {
   try {
     const head = JSON.stringify({app: 'address-reader', format: 1, exported: now(), mine: $('mine').value, family: $('fam').checked}).slice(0, -1), parts = [head, ',"rows":[\n'];
     for (const [n, it] of list.entries()) {
-      let photo = it.copy; if (!photo && it.key) photo = await cards('readonly', o => o.get(it.key)).catch(() => null);
+      let photo = await loadCard(it.key).catch(() => null) || it.copy;
       if (!photo && it.file) { await keepPhoto(it); photo = it.copy; }
       if (!photo && it.thumb) missing++;
       parts.push((n ? ',\n' : '') + JSON.stringify({...record(it), photo: photo ? await asDataUrl(photo) : undefined}));
@@ -3103,7 +3124,7 @@ async function importFile(f) {
   const same = recs.length - fresh - newer, msg = [fresh && `Imported ${count(fresh)}.`, newer && `Updated ${count(newer)}.`, same && `${count(same)} already up to date.`].filter(Boolean).join(' ');
   if (!saved) { toast(msg + ' This browser is out of space, so they may not be kept after you close the page.'); return; }
   if (!fresh && !newer) { toast(msg); return; }
-  toast(msg, 'Undo', () => { items = [...old, ...items.filter(i => !old.includes(i) && !put.includes(i))]; $('mine').value = was.mine; $('fam').checked = was.fam; for (const i of old) if (i.copy) keepPhoto(i); current = items[0] || null; shown = ''; bmpFor = null; save(); draw(); show(); setTimeout(prune, 1000); });
+  toast(msg, 'Undo', () => { items = [...old, ...items.filter(i => !old.includes(i) && !put.includes(i))]; $('mine').value = was.mine; $('fam').checked = was.fam; for (const i of old) if (i.copy) keepPhoto(i); current = items[0] || null; shown = ''; bmpFor = null; save(); draw(); show(); setTimeout(() => prune(), 1000); });
 }
 
 /* --- Saved text (addresses only, in this browser) --- */
