@@ -110,13 +110,13 @@ pre{white-space:pre-wrap;font:14px/1.5 var(--font);margin:8px 0 0;padding:10px 1
 .bookhead h2{font:700 22px/1.2 var(--font);margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .scroll{position:relative;overflow-x:auto;background:var(--paper);border-top:5px solid var(--spruce);border-radius:3px}
-table{width:100%;border-collapse:collapse;min-width:calc((446px + var(--name-w,124px) + 8px)/.83)} /* the city column takes 17%; this leaves the street its full width */
-.f-name label{min-width:calc(var(--name-w,124px) - 8px)}
+table{width:100%;border-collapse:collapse;min-width:calc(114px + var(--name-w,124px) + var(--street-w,184px) + var(--city-w,110px) + var(--state-w,66px) + var(--zip-w,82px))} /* 114px: photo and remove columns */
+.f-name label{min-width:calc(var(--name-w,124px) - 8px)}.f-street label{min-width:calc(var(--street-w,184px) - 8px)}.f-city label{min-width:calc(var(--city-w,110px) - 8px)}.f-state label{min-width:calc(var(--state-w,66px) - 8px)}.f-zip label{min-width:calc(var(--zip-w,82px) - 8px)}
 th{font:600 15px/1.3 var(--font);text-align:left;padding:12px 10px 10px;border-bottom:1.5px solid var(--ink)}
 td{border-bottom:1px solid var(--rule);padding:4px;vertical-align:middle}
 tr.on td{background:#e7f0ee}
 td:first-child{width:74px;padding-left:8px} td:last-child{width:40px;padding-left:0;padding-right:0}
-.c-name{width:18%}.c-city{width:17%}.c-state{width:66px}th.c-state{padding-right:2px}.c-zip{width:82px}
+.c-state{width:66px}th.c-state{padding-right:2px}.c-zip{width:82px}
 td label{display:block}td label span{display:none}
 td input,td textarea{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:9px 8px;border:1.5px solid transparent;border-radius:3px;background:transparent}
 td input:hover,td textarea:hover{border-color:var(--rule)}
@@ -152,7 +152,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .cards tr.on{border-color:var(--spruce);box-shadow:0 0 0 1px var(--spruce)}
 .cards td,.cards tr.on td{display:block;width:auto;padding:0;border:0;background:none;min-width:0}
 .cards td:first-child{grid-column:1;align-self:end}.cards td:last-child{grid-column:5;grid-row:1;justify-self:end;align-self:start;z-index:1;margin:-12px -10px 0 0}.cards .del{width:44px;min-height:32px;height:32px}
-.cards .f-name{grid-column:2/-1;grid-row:1}.cards .f-name label{min-width:0}.cards .f-busy{grid-column:2/5}.cards .f-street{grid-column:1/-1}.cards .f-city{grid-column:1/3}.cards .f-state{grid-column:3}.cards .f-zip{grid-column:4/-1}
+.cards .f-name{grid-column:2/-1;grid-row:1}.cards td label{min-width:0}.cards .f-busy{grid-column:2/5}.cards .f-street{grid-column:1/-1}.cards .f-city{grid-column:1/3}.cards .f-state{grid-column:3}.cards .f-zip{grid-column:4/-1}
 .cards td label span{display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-bottom:3px}
 .cards td input,.cards td textarea{border-color:var(--rule);background:#fff}
 .cards td input.check,.cards td textarea.check{background:var(--check);border-color:var(--check-edge)}
@@ -242,7 +242,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:58-05:00">December 26, 2026, 10:58 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T11:03-05:00">December 26, 2026, 11:03 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2933,12 +2933,12 @@ $('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); else if (e.
 function clearSearch() { if ($('find').value) { $('find').value = ''; filterRows(); } }
 const openFields = () => [...$('rows').querySelectorAll('tr:not([hidden]) [data-f]')];
 function nextField(inp) { const all = openFields(); all[all.indexOf(inp) + 1]?.focus(); }
-/* The table's name column is as wide as the longest name. */
+/* In the table, every column is as wide as its longest entry. */
 let ruler = null;
-function fitNames() {
+function fitColumns() {
   const inp = $('rows').querySelector('[data-f=name]'); if (!inp || $('list').classList.contains('cards')) return;
   ruler ||= document.createElement('canvas').getContext('2d'); const c = getComputedStyle(inp); ruler.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
-  const w = Math.max(0, ...items.map(i => ruler.measureText(i.v.name).width)); $('list').style.setProperty('--name-w', Math.round(Math.min(420, Math.max(124, w + 32))) + 'px');
+  for (const [f, least] of [['name', 124], ['street', 184], ['city', 110], ['state', 66], ['zip', 82]]) $('list').style.setProperty(`--${f}-w`, Math.ceil(Math.min(700, Math.max(least, Math.max(0, ...items.map(i => ruler.measureText(i.v[f].replace(/\d/g, '0')).width)) + 32))) + 'px');
 }
 let redrawing = false;
 /* Table or cards. Until one is chosen, phones start with cards, which need no sideways scrolling. */
@@ -2974,12 +2974,12 @@ function draw() {
       inp.oninput = () => {
         if (f === 'state' && inp.value !== inp.value.toUpperCase()) { const at = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(at, at); }
         if (long) { if (/[\r\n]/.test(inp.value)) { const at = inp.selectionStart; inp.value = inp.value.replace(/\r?\n/g, ' '); inp.setSelectionRange(at, at); } grow([inp]); }
-        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it); if (f === 'name') fitNames(); showSort();
+        it.v[f] = inp.value; it.sure[f] = validCell(f, inp.value); touch(it); fitColumns(); showSort();
         if (f === 'zip' && it.sure.zip && !it.v.state.trim() && zipState(inp.value.trim())) { // a typed ZIP fills an empty state
           it.v.state = zipState(inp.value.trim()); it.sure.state = true;
           const o = inp.closest('tr').querySelector('[data-f=state]'); o.value = it.v.state; o.classList.remove('check');
         } inp.classList.toggle('check', uncertain(it, f)); save(); };
-      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; if (long) grow([inp]); fitNames(); save(); } };
+      if (f === 'name') inp.onblur = () => { if (redrawing) return; setFamily(it); if (inp.value !== it.v.name) { inp.value = it.v.name; if (long) grow([inp]); fitColumns(); save(); } };
       inp.onfocus = () => { if (current !== it) select(it, true); };
       inp.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); confirmField(inp); if (handheld()) inp.blur(); else nextField(inp); };
       const td = tr.insertCell(), lab = document.createElement('label'), cap = document.createElement('span'); td.className = 'f-' + f; cap.textContent = LABEL[f]; lab.append(cap, inp); td.append(lab);
@@ -2991,7 +2991,7 @@ function draw() {
       toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
-  filterRows(); if (!cards) fitNames();
+  filterRows(); if (!cards) fitColumns();
   if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] [data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
   const busy = items.some(i => i.state !== 'done');
   for (const id of ['csv', 'copy', 'backup', 'restore']) $(id).disabled = busy;
