@@ -129,6 +129,8 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .del:hover{color:var(--berry)}
 .busy{padding:12px 10px;color:var(--soft)}
 .bar{height:5px;background:#d6e1e5;margin-top:6px;max-width:320px}.bar i{display:block;height:100%;background:var(--spruce);width:0}
+#find{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:10px;margin:0 0 10px;border:1.5px solid var(--soft);border-radius:4px;background:#fff}
+#nomatch{margin:14px 0}#rows tr[hidden]{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--soft);border-radius:4px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:40px;padding:6px 16px;background:none;color:var(--ink);font-weight:400}
 .seg button+button{border-left:1.5px solid var(--soft)}
@@ -211,6 +213,8 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
         <h2 id="count">Addresses</h2>
         <div class="seg" role="group" aria-label="View"><button id="vtable">Table</button><button id="vcards">Cards</button></div>
       </div>
+      <input type="search" id="find" placeholder="Search" aria-label="Search addresses" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <p id="nomatch" class="hint" role="status" hidden></p>
       <div class="scroll" id="list"><table>
         <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
         <tbody id="rows"></tbody>
@@ -230,7 +234,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:37-05:00">December 26, 2026, 10:37 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T10:51-05:00">December 26, 2026, 10:51 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2884,6 +2888,7 @@ function touch(it) { // called whenever the person changes an address
 /* --- Table --- */
 const blankV = () => ({name: '', street: '', city: '', state: '', zip: ''});
 function addFiles(list) {
+  clearSearch(); // new cards should be visible
   const data = [...list].find(f => /\.json$/i.test(f.name) || f.type === 'application/json'); if (data) { importFile(data); list = [...list].filter(f => f !== data); if (!list.length) return; }
   const fs = [...list].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?|avif)$/i.test(f.name));
   if (!fs.length) { if (list.length) toast('Those files aren’t images. Add photos as JPEG or PNG.'); return; }
@@ -2899,7 +2904,24 @@ function confirmField(inp) {
   const f = inp.dataset.f, it = f && items.find(i => i.id == inp.closest('tr').dataset.id); if (!it) return;
   it.sure[f] = !!inp.value.trim() && validCell(f, inp.value); inp.classList.toggle('check', uncertain(it, f)); save();
 }
-function nextField(inp) { const all = [...$('rows').querySelectorAll('[data-f]')]; all[all.indexOf(inp) + 1]?.focus(); }
+/* Search: a card matches when every word typed appears somewhere in it, in any order,
+   and no word that starts with ! or - does. Case and accents don't matter. */
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toLowerCase();
+function filterRows() {
+  const words = plain($('find').value).split(/\s+/).filter(w => w && !/^[!\-–—]$/.test(w)).map(w => /^[!\-–—]/.test(w) ? {not: true, w: w.slice(1)} : {w}), act = document.activeElement?.closest?.('#rows tr')?.dataset.id; let shownRows = 0;
+  for (const tr of $('rows').rows) {
+    const it = items.find(i => i.id == tr.dataset.id), text = plain([...FIELDS.map(f => it.v[f]), STATES[it.v.state] || ''].join(' ')), hit = words.every(({w, not}) => text.includes(w) !== !!not);
+    if (hit) shownRows++; tr.hidden = !hit && it.state === 'done' && tr.dataset.id !== act; // a card being read or edited stays in view
+  }
+  const all = items.length === 1 ? '1 address' : items.length + ' addresses'; $('count').textContent = words.length ? `${shownRows} of ${all}` : all;
+  $('nomatch').hidden = !words.length || shownRows > 0; $('nomatch').textContent = $('nomatch').hidden ? '' : `Nothing matches “${$('find').value.trim()}”.`;
+  $('list').hidden = ![...$('rows').rows].some(tr => !tr.hidden); if ($('list').classList.contains('cards')) grow([...$('rows').querySelectorAll('tr:not([hidden]) textarea')]);
+}
+$('find').oninput = filterRows;
+$('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearSearch(); } };
+function clearSearch() { if ($('find').value) { $('find').value = ''; filterRows(); } }
+const openFields = () => [...$('rows').querySelectorAll('tr:not([hidden]) [data-f]')];
+function nextField(inp) { const all = openFields(); all[all.indexOf(inp) + 1]?.focus(); }
 /* The table's name column is as wide as the longest name. */
 let ruler = null;
 function fitNames() {
@@ -2923,7 +2945,6 @@ function draw() {
   const has = items.length > 0;
   $('book').hidden = !has; $('addbar').hidden = !has; $('cols').classList.toggle('empty', !has);
   $('drop').hidden = has; $('view').hidden = !has;
-  $('count').textContent = items.length === 1 ? '1 address' : items.length + ' addresses';
   const act = document.activeElement, keep = act?.dataset?.f ? [act.closest('tr').dataset.id, act.dataset.f, act.selectionStart, act.selectionEnd] : null;
   const tb = $('rows'); redrawing = true; tb.textContent = ''; redrawing = false;
   items.forEach((it, i) => {
@@ -2959,7 +2980,7 @@ function draw() {
       toast('Row removed.', 'Undo', () => { items.splice(i, 0, it); if (it.copy) keepPhoto(it); if (it.state === 'wait' || it.state === 'read') process(it); current = it; save(); draw(); show(); }); };
     tr.insertCell().append(x); tb.append(tr);
   });
-  if (cards) grow([...tb.querySelectorAll('textarea')]); else fitNames();
+  filterRows(); if (!cards) fitNames();
   if (keep) { const e = tb.querySelector(`tr[data-id="${keep[0]}"] [data-f="${keep[1]}"]`); if (e) { e.focus(); e.setSelectionRange(keep[2], keep[3]); } }
   const busy = items.some(i => i.state !== 'done');
   for (const id of ['csv', 'copy', 'backup', 'restore']) $(id).disabled = busy;
@@ -3066,8 +3087,8 @@ $('copy').onclick = async () => {
   }
 };
 $('sort').onclick = () => { items.sort((a, b) => !a.v.name - !b.v.name || a.v.name.localeCompare(b.v.name)); save(); draw(); };
-$('blank').onclick = () => { const it = {id: uid++, key: newKey(), added: now(), v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] [data-f]`).focus(); };
-$('clear').onclick = () => { const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(() => prune(), 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
+$('blank').onclick = () => { clearSearch(); const it = {id: uid++, key: newKey(), added: now(), v: blankV(), sure: {}, found: [], state: 'done', rot: 0}; items.push(it); current = it; draw(); show(); document.querySelector(`tr[data-id="${it.id}"] [data-f]`).focus(); };
+$('clear').onclick = () => { $('find').value = ''; const old = items; items = []; current = null; shown = ''; save(); draw(); setTimeout(() => prune(), 15000); toast('Table cleared.', 'Undo', () => { items = [...old, ...items]; for (const i of old) if (i.copy) keepPhoto(i); current = items[0]; for (const i of old) if (i.state !== 'done') process(i); save(); draw(); show(); }); };
 
 /* --- Export with photos, and import: one JSON file holding every row, its dates and its photo --- */
 const asDataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
@@ -3119,7 +3140,7 @@ async function importFile(f) {
     if (time(it) > time(have)) { if (!it.file && have.file) Object.assign(it, {file: have.file, copy: have.copy, thumb: have.thumb}); next[at] = it; put.push(it); newer++; }
     else if (!have.file && it.file) { next[at] = {...have, file: it.file, copy: it.copy, thumb: have.thumb || it.thumb}; put.push(next[at]); }
   }
-  put.forEach(setFamily); items = next; current = next.includes(current) ? current : put[0] || next[0]; shown = ''; bmpFor = null; const saved = save(); draw(); show();
+  $('find').value = ''; put.forEach(setFamily); items = next; current = next.includes(current) ? current : put[0] || next[0]; shown = ''; bmpFor = null; const saved = save(); draw(); show();
   for (const it of put) if (it.copy) await keepPhoto(it);
   const same = recs.length - fresh - newer, msg = [fresh && `Imported ${count(fresh)}.`, newer && `Updated ${count(newer)}.`, same && `${count(same)} already up to date.`].filter(Boolean).join(' ');
   if (!saved) { toast(msg + ' This browser is out of space, so they may not be kept after you close the page.'); return; }
@@ -3151,7 +3172,7 @@ $('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 let stream = null, shots = 0, camTurn = 0;
 const handheld = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 /* --- Phone keyboard: its return key says Done and closes it, and so does tapping an empty spot --- */
-const typing = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type === 'text')) ? a : null; };
+const typing = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && (a.type === 'text' || a.type === 'search'))) ? a : null; };
 $('mine').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 /* The iPhone's own up and down arrows skip fields that are scrolled out of sight, such as State and ZIP in the table.
    When they jump over a field, go to the one that comes next instead. */
@@ -3161,7 +3182,7 @@ for (const t of ['touchstart', 'pointerdown', 'mousedown']) document.addEventLis
 $('rows').addEventListener('focusout', e => { if (!steering && !redrawing && e.target.dataset.f) { left = e.target; leftAt = Date.now(); } });
 $('rows').addEventListener('focusin', e => {
   if (!iphone || !e.target.dataset.f) return;
-  const all = [...$('rows').querySelectorAll('[data-f]')]; let at = all.indexOf(e.target);
+  const all = openFields(); let at = all.indexOf(e.target);
   if (!steering && left && Date.now() - leftAt < 400 && Date.now() - pressedAt > 700) {
     const from = all.indexOf(left), step = Math.sign(at - from);
     if (from >= 0 && Math.abs(at - from) > 1) { steering = true; try { all[from + step].focus(); } finally { steering = false; } return; }
