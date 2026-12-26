@@ -129,7 +129,11 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 .del:hover{color:var(--berry)}
 .busy{padding:12px 10px;color:var(--soft)}
 .bar{height:5px;background:#d6e1e5;margin-top:6px;max-width:320px}.bar i{display:block;height:100%;background:var(--spruce);width:0}
-#find{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:10px;margin:0 0 10px;border:1.5px solid var(--soft);border-radius:4px;background:#fff}
+#find{display:block;width:100%;font:16px/1.3 var(--font);color:var(--ink);padding:10px 46px 10px 10px;margin:0;border:1.5px solid var(--soft);border-radius:4px;background:#fff;-webkit-appearance:none;appearance:none}
+#find::-webkit-search-cancel-button{display:none}
+.find{position:relative;margin:0 0 10px}
+#findx{position:absolute;top:0;right:0;width:44px;height:100%;min-height:0;padding:0;border:0;background:none;color:var(--soft);display:grid;place-items:center}
+#findx[hidden]{display:none}#findx:hover{color:var(--ink);background:none}
 #nomatch{margin:14px 0}#rows tr[hidden]{display:none}
 .seg{display:inline-flex;border:1.5px solid var(--soft);border-radius:4px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:40px;padding:6px 16px;background:none;color:var(--ink);font-weight:400}
@@ -213,7 +217,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
         <h2 id="count">Addresses</h2>
         <div class="seg" role="group" aria-label="View"><button id="vtable">Table</button><button id="vcards">Cards</button></div>
       </div>
-      <input type="search" id="find" placeholder="Search" aria-label="Search addresses" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search addresses" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="findx" aria-label="Clear search" title="Clear search" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M6.7 6.7l6.6 6.6M13.3 6.7l-6.6 6.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <p id="nomatch" class="hint" role="status" hidden></p>
       <div class="scroll" id="list"><table>
         <thead><tr><th scope="col"><span class="sr">Card</span></th><th scope="col" class="c-name">Name</th><th scope="col">Street address</th><th scope="col" class="c-city">City</th><th scope="col" class="c-state">State</th><th scope="col" class="c-zip">ZIP</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
@@ -234,7 +238,7 @@ tr.on .thumb{border-color:var(--spruce);box-shadow:0 0 0 1.5px var(--spruce)}
 </div>
 <dialog id="aboutbox" aria-labelledby="abouth">
   <h2 id="abouth">Address Reader</h2>
-  <p>Version: <time id="version" datetime="2026-12-26T10:51-05:00">December 26, 2026, 10:51 AM EST</time></p>
+  <p>Version: <time id="version" datetime="2026-12-26T10:55-05:00">December 26, 2026, 10:55 AM EST</time></p>
   <p id="origin"></p>
   <p>Addresses and photos are saved only in this browser. Clear table removes them. To back them up or move them to another device, use Export with photos, then Import.</p>
   <p>Free and open source under the MIT License. © 2026 Charles Lesburg. You may use, change and share it, as long as you keep this copyright and license notice. It comes as is, with no warranty, and the author isn’t liable for any problems from using it.</p>
@@ -2908,7 +2912,7 @@ function confirmField(inp) {
    and no word that starts with ! or - does. Case and accents don't matter. */
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toLowerCase();
 function filterRows() {
-  const words = plain($('find').value).split(/\s+/).filter(w => w && !/^[!\-–—]$/.test(w)).map(w => /^[!\-–—]/.test(w) ? {not: true, w: w.slice(1)} : {w}), act = document.activeElement?.closest?.('#rows tr')?.dataset.id; let shownRows = 0;
+  const words = plain($('find').value).split(/\s+/).filter(w => w && !/^[!\-–—]$/.test(w)).map(w => /^[!\-–—]/.test(w) ? {not: true, w: w.slice(1)} : {w}), act = document.activeElement?.closest?.('#rows tr')?.dataset.id; let shownRows = 0; $('findx').hidden = !$('find').value;
   for (const tr of $('rows').rows) {
     const it = items.find(i => i.id == tr.dataset.id), text = plain([...FIELDS.map(f => it.v[f]), STATES[it.v.state] || ''].join(' ')), hit = words.every(({w, not}) => text.includes(w) !== !!not);
     if (hit) shownRows++; tr.hidden = !hit && it.state === 'done' && tr.dataset.id !== act; // a card being read or edited stays in view
@@ -2918,6 +2922,8 @@ function filterRows() {
   $('list').hidden = ![...$('rows').rows].some(tr => !tr.hidden); if ($('list').classList.contains('cards')) grow([...$('rows').querySelectorAll('tr:not([hidden]) textarea')]);
 }
 $('find').oninput = filterRows;
+$('findx').onmousedown = e => e.preventDefault(); // leaves the keyboard as it was
+$('findx').onclick = () => { clearSearch(); if (!handheld()) $('find').focus(); };
 $('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearSearch(); } };
 function clearSearch() { if ($('find').value) { $('find').value = ''; filterRows(); } }
 const openFields = () => [...$('rows').querySelectorAll('tr:not([hidden]) [data-f]')];
