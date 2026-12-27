@@ -77,5 +77,36 @@ window.RECIPES = [
    "Move the nokedli straight to a serving dish.",
    "Serve with the chicken and sauce and a dollop of sour cream."
   ]
+ },
+ {
+  "folder": "popovers",
+  "name": "Popovers",
+  "about": "Start the batter the night before",
+  "text": [
+   "3 eggs",
+   "Milk (same volume as the eggs, about ⅔ cup for 3 large eggs)",
+   "Flour (same volume as the eggs, about ⅔ cup)",
+   "Melted butter (a small amount for each cup of the pan)",
+   "You’ll also need a popover pan or muffin tin and a measuring cup.",
+   "Mix the batter",
+   "Crack the eggs into a measuring cup and note how far up they come.",
+   "Measure the same volume of milk and the same volume of flour, then mix everything together.",
+   "Chill, overnight",
+   "Cover the batter and leave it in the fridge.",
+   "Heat the pan, at least 30 min",
+   "Put the empty popover pan or muffin tin in the oven and preheat to 425°F.",
+   "Warm the batter",
+   "While the pan heats, take the batter out of the fridge and let it come to room temperature.",
+   "Stir to mix.",
+   "Butter and fill",
+   "Work quickly so the pan stays hot.",
+   "Add a small amount of melted butter to each cup, then fill each ¾ full with batter.",
+   "Bake, 20 min",
+   "Bake at 425°F.",
+   "Turn the oven down, 10–20 min",
+   "Lower the heat to 325°F and keep baking until the outside is set.",
+   "Serve",
+   "Take them out of the oven and serve immediately."
+  ]
  }
 ];
