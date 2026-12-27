@@ -81,7 +81,7 @@ window.RECIPES = [
  {
   "folder": "popovers",
   "name": "Popovers",
-  "about": "Start the batter the night before",
+  "about": "Start the batter the day before",
   "text": [
    "3 eggs",
    "Milk (same volume as the eggs, about ⅔ cup for 3 large eggs)",
