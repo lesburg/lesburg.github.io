@@ -1,4 +1,4 @@
-/* The list of recipes, used by the recipes page and by search on both pages.
+/* The list of recipes, used by the recipes page and its search.
    To add a recipe: put it in its own folder here as index.html with a square thumb.jpg,
    then add an entry below. "text" is what search looks through, one line per ingredient or sentence. */
 window.RECIPES = [

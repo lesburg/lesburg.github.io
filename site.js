@@ -1,15 +1,12 @@
-/* Search for the home page and the recipes page.
-   Recipes come from recipes/recipes.js. The recipes page always lists them;
-   the home page shows them only when they match a search. */
+/* Lists the recipes in recipes/recipes.js on the recipes page, and searches them. */
 (function () {
-  const $ = id => document.getElementById(id), list = $('list'), base = list.dataset.recipes, always = 'always' in list.dataset;
+  const $ = id => document.getElementById(id), list = $('list'), items = [];
 
-  const items = [...list.children].map(li => ({li, shown: true, name: li.innerText, lines: [li.dataset.about || '']}));
   for (const r of window.RECIPES || []) {
     const li = document.createElement('li'), a = document.createElement('a'), img = document.createElement('img'), words = document.createElement('span'), about = document.createElement('small');
-    li.className = 'recipe'; a.href = base + r.folder + '/'; img.src = a.href + 'thumb.jpg'; img.alt = ''; img.width = img.height = 60;
+    li.className = 'recipe'; a.href = r.folder + '/'; img.src = a.href + 'thumb.jpg'; img.alt = ''; img.width = img.height = 60;
     about.textContent = r.about; words.append(r.name, about); a.append(img, words); li.append(a); list.append(li);
-    items.push({li, shown: always, name: r.name + ' ' + r.about, lines: r.text});
+    items.push({li, name: r.name + ' ' + r.about, lines: r.text});
   }
   for (const it of items) { // the line that shows why something matched
     it.why = document.createElement('small'); it.why.hidden = true;
@@ -26,7 +23,7 @@
     const words = plain(typed).split(/\s+/).filter(w => w && !/^[!\-–—]$/.test(w)).map(w => /^[!\-–—]/.test(w) ? {not: true, w: w.slice(1)} : {w});
     let any = false;
     for (const it of items) {
-      const hit = words.length ? words.every(({w, not}) => it.all.includes(w) !== !!not) : it.shown;
+      const hit = words.length ? words.every(({w, not}) => it.all.includes(w) !== !!not) : true;
       it.li.hidden = !hit; any = any || hit;
       const deep = words.filter(({w, not}) => !not && !it.pname.includes(w)); // words found only in the text
       let best = -1, most = 0;
