@@ -1,0 +1,31 @@
+/* Shared by the home page and the recipes page */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 20px; font: 18px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: #222; background: #fff; }
+main { max-width: 480px; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -.015em; }
+a { color: #234a72; }
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: -10px; }
+:focus-visible { outline: 3px solid #234a72; outline-offset: 2px; }
+
+.find { position: relative; margin-bottom: 16px; }
+#find { display: block; width: 100%; margin: 0; padding: 10px 46px 10px 14px; font: inherit; color: inherit; background: #fff; border: 1.5px solid #767676; border-radius: 12px; -webkit-appearance: none; appearance: none; }
+#find::placeholder { color: #6b6b6b; opacity: 1; }
+#find::-webkit-search-cancel-button { display: none; }
+#findx { position: absolute; top: 0; right: 0; width: 46px; height: 100%; padding: 0; border: 0; background: none; color: #767676; display: grid; place-items: center; cursor: pointer; }
+#findx[hidden] { display: none; }
+#findx:hover { color: #222; }
+
+#list { margin: 0; padding: 0; list-style: none; }
+#list li { margin-bottom: 10px; }
+#list a { display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 12px; border-radius: 12px; background: #f0f0f0; text-decoration: none; }
+#list a:hover, #list a:active { background: #e4e4e4; }
+#list img { flex: none; width: 40px; height: 40px; border-radius: 9px; object-fit: cover; }
+#list .recipe img { width: 60px; height: 60px; }
+#list span { min-width: 0; }
+#list small { display: block; font-size: 16px; line-height: 1.4; color: #555; }
+#list small + small { margin-top: 4px; padding-top: 4px; border-top: 1px solid #d6d6d6; }
+#list [hidden] { display: none; }
+#nomatch { margin: 0; }
+
+@media (max-width: 699px) { body { padding: 20px 16px; } main { max-width: none; } }
+@media (min-width: 700px) { body { padding: 56px 64px; } }
