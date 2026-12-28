@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Matzo ball soup</title>
+<meta name="description" content="Chicken soup with matzo balls, carrots and dill, from a homemade stock.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Matzo ball soup">
+<style>
+:root { color-scheme: light; --page: #fff; --ink: #222; --soft: #5c5c5c; --line: #dcdcdc; --fill: #f0f0f0; --link: #234a72; --paprika: #a8230f; }
+/* Follows the browser's light or dark setting; always light when printed */
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --page: #181818; --ink: #e8e8e8; --soft: #b0b0b0; --line: #424242; --fill: #292929; --link: #9cc3ec; --paprika: #f0937c; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: 18px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+.page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.015em; }
+h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; }
+h3 { font-size: 19px; line-height: 1.35; }
+.steps h3 { display: flex; flex-wrap: wrap; column-gap: 10px; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--link); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: -10px; }
+header .also { font-size: 20px; color: var(--soft); margin-top: 2px; }
+header .note { margin-top: 12px; max-width: 36em; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; }
+.tools a, .awake { display: inline-flex; align-items: center; min-height: 44px; }
+.awake { gap: 8px; cursor: pointer; }
+.awake[hidden] { display: none; }
+input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--paprika); }
+
+.ingredients { margin-top: 24px; }
+.ingredients h3 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.ingredients label { display: flex; gap: 12px; padding: 8px 0; cursor: pointer; }
+.ingredients input { margin-top: 3px; }
+.ingredients small { display: block; font-size: 16px; color: var(--soft); }
+.ingredients input:checked + span { color: var(--soft); text-decoration: line-through; }
+.gear { margin-top: 18px; font-size: 16px; color: var(--soft); }
+
+.part { margin-top: 48px; scroll-margin-top: 16px; }
+.part > p { margin-top: 6px; max-width: 36em; }
+.steps { counter-reset: step; margin-top: 8px; }
+.steps > li { counter-increment: step; position: relative; padding: 20px 0 20px 40px; border-bottom: 1px solid var(--line); }
+.steps > li:last-child { border-bottom: 0; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: 18px; font-size: 24px; line-height: 1.2; font-weight: 700; color: var(--paprika); font-variant-numeric: tabular-nums; }
+.steps p { margin-top: 4px; }
+.steps .tip { color: var(--soft); font-size: 16px; margin-top: 8px; }
+.time { font-weight: 400; color: var(--soft); white-space: nowrap; }
+
+.enjoy { margin-top: 24px; font-size: 20px; }
+footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
+
+@media (min-width: 860px) {
+  .page { padding: 56px 40px 96px; }
+  h1 { font-size: 44px; }
+  .cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 64px; align-items: start; margin-top: 32px; }
+  .ingredients { margin-top: 0; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 16px; }
+  .ingredients label { padding: 3px 4px; }
+  .ingredients h3 { margin-top: 12px; }
+  .ingredients small, .gear { font-size: 14px; }
+  .ingredients input { margin-top: 2px; width: 18px; height: 18px; }
+  .gear { margin-top: 12px; }
+  .method .part:first-child { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  body { font-size: 10.5pt; line-height: 1.35; }
+  .back, .tools { display: none; }
+  .page { max-width: none; padding: 0; }
+  .cols { display: block; }
+  .ingredients { position: static; max-height: none; overflow: visible; font-size: inherit; }
+  .ingredients { columns: 2; column-gap: 24pt; margin-top: 12pt; }
+  .ingredients h2 { column-span: all; }
+  .ingredients li { break-inside: avoid; }
+  .ingredients small, .gear, .steps .tip { font-size: 9.5pt; }
+  .ingredients label { padding: 1pt 0; }
+  h2, h3, .part > p { break-after: avoid; }
+  .part > p { max-width: none; }
+  .part { margin-top: 12pt; }
+  .steps p { margin-top: 1pt; }
+  .enjoy { margin-top: 8pt; font-size: 12pt; }
+  .steps > li { padding-top: 4pt; padding-bottom: 4pt; break-inside: avoid; }
+  .steps > li::before { top: 3pt; font-size: 14pt; }
+  footer { margin-top: 12pt; font-size: 9pt; }
+  footer a { color: inherit; text-decoration: none; }
+  h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 12pt; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <a class="back" href="../">Recipes</a>
+  <h1>Matzo ball soup</h1>
+  <p class="also">Chicken soup with matzo balls</p>
+  <p class="note">The stock simmers for more than 2 hours and the matzo ball mixture chills for at least 2. Do both at once, or make them ahead.</p>
+  <div class="tools">
+    <a href="#stock">Stock steps</a>
+    <a href="#matzo">Matzo ball steps</a>
+    <a href="#soup">Soup steps</a>
+    <label class="awake" hidden><input type="checkbox" id="awake" autocomplete="off">Keep screen on</label>
+  </div>
+</header>
+
+<div class="cols">
+
+<section class="ingredients" aria-labelledby="ing">
+  <h2 id="ing">Ingredients</h2>
+
+  <h3>Stock</h3>
+  <ul>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> chicken, 4–5 lb <small>Cut into 8 pieces</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 lb</b> chicken wings, necks or backs <small>Or a mix</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>2</b> large yellow onions <small>Unpeeled, quartered</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>6 stalks</b> celery <small>Cut into 1-inch pieces</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>4</b> large carrots <small>Peeled, cut into 1-inch pieces</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> large parsnip <small>Peeled, cut into 1-inch pieces</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> large shallot <small>Quartered</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 head</b> garlic <small>Halved crosswise</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>6 sprigs</b> parsley</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 tbsp</b> black peppercorns</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>12 cups</b> cold water</span></label></li>
+  </ul>
+
+  <h3>Matzo balls</h3>
+  <ul>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>3</b> large eggs, beaten</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>¾ cup</b> matzo meal <small>88 g</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>¼ cup</b> schmaltz (chicken fat), melted</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>3 tbsp</b> club soda</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1¼ tsp</b> Diamond Crystal kosher salt <small>Or ¾ tsp plus ⅛ tsp Morton kosher salt</small></span></label></li>
+  </ul>
+
+  <h3>Soup</h3>
+  <ul>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>2</b> small carrots <small>Peeled, sliced ¼ inch thick on a diagonal</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>2 tbsp</b> fresh dill <small>Coarsely chopped</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span>Kosher salt <small>To taste, plus more for the boiling water</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span>Black pepper <small>Coarsely ground</small></span></label></li>
+  </ul>
+
+  <p class="gear">You’ll also need a stockpot (12 quarts or larger), a fine-mesh sieve, a large saucepan and a large pot with lids, a rimmed baking sheet, parchment paper and a slotted spoon.</p>
+</section>
+
+<div class="method">
+
+<section class="part" id="stock" aria-labelledby="h-stock">
+  <h2 id="h-stock">Make the stock</h2>
+  <ol class="steps">
+    <li>
+      <h3>Fill the stockpot</h3>
+      <p>Put all the stock ingredients in a stockpot that holds at least 12 quarts, including the <b>12 cups cold water</b>. Bring it to a boil over <b>high</b> heat.</p>
+    </li>
+    <li>
+      <h3>Cook the breasts <span class="time">about 20 min</span></h3>
+      <p>Turn the heat down to <b>medium-low</b> and simmer until the chicken breasts are cooked through.</p>
+    </li>
+    <li>
+      <h3>Shred the breast meat</h3>
+      <p>Move the breasts to a plate. Leave the other pieces in the pot, since they are only there to flavor the stock.</p>
+      <p>Once the breasts have cooled a little, pull off the meat and put the bones back in the pot. Shred the meat, let it cool, then wrap it tightly and keep it in the fridge.</p>
+    </li>
+    <li>
+      <h3>Keep simmering <span class="time">about 2 hours</span></h3>
+      <p>Skim the top now and then. The stock is ready when it has gone down by about <b>one third</b>.</p>
+    </li>
+    <li>
+      <h3>Strain</h3>
+      <p>Pour the stock through a fine-mesh sieve into a large saucepan and throw away the solids. You should have about <b>8 cups</b>.</p>
+      <p class="tip">To make it ahead, let the stock cool, then cover and chill it for up to 2 days. Keep the shredded chicken in the fridge too.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="part" id="matzo" aria-labelledby="h-matzo">
+  <h2 id="h-matzo">Mix the matzo balls</h2>
+  <ol class="steps" start="6" style="counter-reset: step 5">
+    <li>
+      <h3>Mix</h3>
+      <p>In a medium bowl, mix the <b>3 eggs</b>, <b>¾ cup matzo meal</b>, <b>¼ cup melted schmaltz</b>, <b>3 tablespoons club soda</b> and the salt. Expect it to be loose and sandy. It gets firmer in the fridge.</p>
+    </li>
+    <li>
+      <h3>Chill <span class="time">at least 2 hours</span></h3>
+      <p>Cover the bowl and put it in the fridge.</p>
+      <p class="tip">You can do this up to 1 day ahead.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="part" id="soup" aria-labelledby="h-soup">
+  <h2 id="h-soup">Make the soup</h2>
+  <ol class="steps" start="8" style="counter-reset: step 7">
+    <li>
+      <h3>Boil water for the matzo balls</h3>
+      <p>Bring a large pot of <b>well-salted water</b> to a boil. Get the soup going while it heats.</p>
+    </li>
+    <li>
+      <h3>Cook the carrots <span class="time">5–7 min</span></h3>
+      <p>Bring the stock to a boil in a large saucepan. Add the sliced carrots and some salt, then lower the heat and simmer until they are tender.</p>
+    </li>
+    <li>
+      <h3>Add the chicken</h3>
+      <p>Take the soup off the heat, add the shredded chicken and cover it. Set it aside.</p>
+    </li>
+    <li>
+      <h3>Roll the matzo balls</h3>
+      <p>Line a rimmed baking sheet with parchment paper. Wet your hands, then gently roll <b>2 tablespoons</b> of the mixture at a time into balls and set them on the sheet.</p>
+    </li>
+    <li>
+      <h3>Cook the matzo balls <span class="time">20–25 min</span></h3>
+      <p>Add the balls to the boiling water, turn it down to a <b>gentle simmer</b> and cover the pot. They are done when they are cooked through and starting to sink.</p>
+      <p class="tip">Keep it gentle, since a hard boil can break them.</p>
+    </li>
+    <li>
+      <h3>Serve</h3>
+      <p>Lift the matzo balls into bowls with a slotted spoon. Ladle the soup over them, then add the dill and some pepper.</p>
+    </li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<footer>From Bon Appétit, 2014</footer>
+</div>
+
+<script>
+(function () {
+  // Keep the phone from sleeping while cooking
+  var box = document.getElementById('awake'), lock = null;
+  if (!('wakeLock' in navigator)) return;
+  box.parentNode.hidden = false;
+  function hold() {
+    navigator.wakeLock.request('screen').then(function (l) {
+      if (box.checked) lock = l; else l.release();
+    }).catch(function () { box.checked = false; });
+  }
+  box.addEventListener('change', function () {
+    if (box.checked) hold(); else if (lock) { lock.release(); lock = null; }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (box.checked && document.visibilityState === 'visible') hold();
+  });
+})();
+</script>
+</body>
+</html>
