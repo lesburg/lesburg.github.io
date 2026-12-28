@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pasta bolognese</title>
+<meta name="description" content="Pasta with a slow-simmered beef and pancetta sauce, white wine, milk and Parmesan.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pasta bolognese">
+<style>
+:root { color-scheme: light; --page: #fff; --ink: #222; --soft: #5c5c5c; --line: #dcdcdc; --fill: #f0f0f0; --link: #234a72; --paprika: #a8230f; }
+/* Follows the browser's light or dark setting; always light when printed */
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --page: #181818; --ink: #e8e8e8; --soft: #b0b0b0; --line: #424242; --fill: #292929; --link: #9cc3ec; --paprika: #f0937c; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: 18px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+.page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.015em; }
+h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; }
+h3 { font-size: 19px; line-height: 1.35; }
+.steps h3 { display: flex; flex-wrap: wrap; column-gap: 10px; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--link); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: -10px; }
+header .also { font-size: 20px; color: var(--soft); margin-top: 2px; }
+header .note { margin-top: 12px; max-width: 36em; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; }
+.tools a, .awake { display: inline-flex; align-items: center; min-height: 44px; }
+.awake { gap: 8px; cursor: pointer; }
+.awake[hidden] { display: none; }
+input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--paprika); }
+
+.ingredients { margin-top: 24px; }
+.ingredients h3 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.ingredients label { display: flex; gap: 12px; padding: 8px 0; cursor: pointer; }
+.ingredients input { margin-top: 3px; }
+.ingredients small { display: block; font-size: 16px; color: var(--soft); }
+.ingredients input:checked + span { color: var(--soft); text-decoration: line-through; }
+.gear { margin-top: 18px; font-size: 16px; color: var(--soft); }
+
+.part { margin-top: 48px; scroll-margin-top: 16px; }
+.part > p { margin-top: 6px; max-width: 36em; }
+.steps { counter-reset: step; margin-top: 8px; }
+.steps > li { counter-increment: step; position: relative; padding: 20px 0 20px 40px; border-bottom: 1px solid var(--line); }
+.steps > li:last-child { border-bottom: 0; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: 18px; font-size: 24px; line-height: 1.2; font-weight: 700; color: var(--paprika); font-variant-numeric: tabular-nums; }
+.steps p { margin-top: 4px; }
+.steps .tip { color: var(--soft); font-size: 16px; margin-top: 8px; }
+.time { font-weight: 400; color: var(--soft); white-space: nowrap; }
+
+.enjoy { margin-top: 24px; font-size: 20px; }
+footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
+
+@media (min-width: 860px) {
+  .page { padding: 56px 40px 96px; }
+  h1 { font-size: 44px; }
+  .cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 64px; align-items: start; margin-top: 32px; }
+  .ingredients { margin-top: 0; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 16px; }
+  .ingredients label { padding: 3px 4px; }
+  .ingredients h3 { margin-top: 12px; }
+  .ingredients small, .gear { font-size: 14px; }
+  .ingredients input { margin-top: 2px; width: 18px; height: 18px; }
+  .gear { margin-top: 12px; }
+  .method .part:first-child { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  body { font-size: 10.5pt; line-height: 1.35; }
+  .back, .tools { display: none; }
+  .page { max-width: none; padding: 0; }
+  .cols { display: block; }
+  .ingredients { position: static; max-height: none; overflow: visible; font-size: inherit; }
+  .ingredients { columns: 2; column-gap: 24pt; margin-top: 12pt; }
+  .ingredients h2 { column-span: all; }
+  .ingredients li { break-inside: avoid; }
+  .ingredients small, .gear, .steps .tip { font-size: 9.5pt; }
+  .ingredients label { padding: 1pt 0; }
+  h2, h3, .part > p { break-after: avoid; }
+  .part > p { max-width: none; }
+  .part { margin-top: 12pt; }
+  .steps p { margin-top: 1pt; }
+  .enjoy { margin-top: 8pt; font-size: 12pt; }
+  .steps > li { padding-top: 4pt; padding-bottom: 4pt; break-inside: avoid; }
+  .steps > li::before { top: 3pt; font-size: 14pt; }
+  footer { margin-top: 12pt; font-size: 9pt; }
+  footer a { color: inherit; text-decoration: none; }
+  h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 12pt; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <a class="back" href="../">Recipes</a>
+  <h1>Pasta bolognese</h1>
+  <p class="also">Slow-simmered beef and pancetta sauce</p>
+  <p class="note">Serves 4. The sauce simmers for at least 2 hours, and you can make it up to 4 days ahead.</p>
+  <div class="tools">
+    <a href="#sauce">Sauce steps</a>
+    <a href="#pasta">Pasta steps</a>
+    <label class="awake" hidden><input type="checkbox" id="awake" autocomplete="off">Keep screen on</label>
+  </div>
+</header>
+
+<div class="cols">
+
+<section class="ingredients" aria-labelledby="ing">
+  <h2 id="ing">Ingredients</h2>
+
+  <h3>Sauce</h3>
+  <ul>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> medium onion</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 stalk</b> celery</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> small carrot, peeled</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>3 tbsp</b> extra-virgin olive oil</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 lb</b> ground beef chuck <small>20% fat, patted dry</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>3 oz</b> pancetta <small>Thinly sliced, then finely chopped</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 cup</b> dry white wine</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>⅓ cup</b> tomato paste</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1</b> bay leaf</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>Pinch</b> of nutmeg <small>Finely grated</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>2 cups</b> chicken stock <small>Homemade or low-sodium broth, plus extra if needed</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 cup</b> whole milk</span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span>Kosher salt</span></label></li>
+  </ul>
+
+  <h3>Pasta</h3>
+  <ul>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>1 lb</b> pasta <small>Fresh tagliatelle or pappardelle, or dry rigatoni</small></span></label></li>
+    <li><label><input type="checkbox" autocomplete="off"><span><b>2 oz</b> Parmesan, finely grated <small>About ½ cup, plus more for serving</small></span></label></li>
+  </ul>
+
+  <p class="gear">You’ll also need a food processor, a Dutch oven or other large pot, a second large pot, a slotted spoon, a wooden spoon and tongs.</p>
+</section>
+
+<div class="method">
+
+<section class="part" id="sauce" aria-labelledby="h-sauce">
+  <h2 id="h-sauce">Make the sauce</h2>
+  <ol class="steps">
+    <li>
+      <h3>Chop the vegetables</h3>
+      <p>Roughly chop the onion, celery and carrot, then pulse them in a food processor until the pieces are <b>very fine</b>. Set them aside.</p>
+    </li>
+    <li>
+      <h3>Brown the beef <span class="time">6–8 min</span></h3>
+      <p>Warm <b>3 tablespoons olive oil</b> in a Dutch oven or other large pot over <b>medium</b>. Drop in the beef in clumps of about 1½ inches and salt it lightly.</p>
+      <p>Leave the clumps whole and stir only now and then. Stop when they are lightly browned but not crisp, then move them to a bowl with a slotted spoon.</p>
+      <p class="tip">Some gray patches and a little pink in the middle are fine.</p>
+    </li>
+    <li>
+      <h3>Crisp the pancetta <span class="time">6–8 min</span></h3>
+      <p>Wipe out the pot. Add the pancetta and stir it now and then over <b>medium</b> until it is crisp and some of its fat has melted.</p>
+    </li>
+    <li>
+      <h3>Soften the vegetables <span class="time">6–8 min</span></h3>
+      <p>Add the chopped vegetables to the pancetta, stirring occasionally. They are ready when they are very soft and start to stick to the pot.</p>
+    </li>
+    <li>
+      <h3>Add the wine and mash the beef <span class="time">12–15 min</span></h3>
+      <p>Put the beef back, pour in <b>1 cup white wine</b> and turn the heat to <b>medium-low</b>.</p>
+      <p>Mash the beef with a wooden spoon as it cooks, until it is in tiny bits and the pot is almost dry.</p>
+      <p class="tip">This takes some effort, so rest when you need to.</p>
+    </li>
+    <li>
+      <h3>Add the tomato paste <span class="time">about 5 min</span></h3>
+      <p>Mix in <b>⅓ cup tomato paste</b>, the bay leaf and the nutmeg. Stir now and then, still pressing on the beef, until the paste darkens slightly.</p>
+    </li>
+    <li>
+      <h3>Simmer, uncovered <span class="time">2–2½ hours</span></h3>
+      <p>Add <b>2 cups stock</b>, <b>1 cup milk</b> and a pinch of salt, then turn the heat <b>as low as it goes</b>. Look for a small bubble or two now and then, not a steady simmer.</p>
+      <p>Stir occasionally. The sauce is done when the beef is very tender and the texture is like a sloppy joe.</p>
+      <p class="tip">If the liquid cooks off before the beef is tender, add another ½ cup stock and keep going.</p>
+    </li>
+    <li>
+      <h3>Season</h3>
+      <p>Take out the bay leaf. Add salt to taste and keep the sauce warm.</p>
+      <p class="tip">To make it ahead, cover and chill the sauce for up to 4 days.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="part" id="pasta" aria-labelledby="h-pasta">
+  <h2 id="h-pasta">Cook the pasta</h2>
+  <ol class="steps" start="9" style="counter-reset: step 8">
+    <li>
+      <h3>Boil the pasta</h3>
+      <p>Salt a large pot of boiling water and add the pasta. <b>Fresh</b> pasta takes about 3 minutes. Take <b>dry</b> pasta out about 2 minutes before the time on the package, while it is still very firm.</p>
+      <p>Keep the cooking water.</p>
+    </li>
+    <li>
+      <h3>Toss with the sauce <span class="time">about 2 min</span></h3>
+      <p>Lift the pasta into the sauce with tongs. Add <b>1 cup of the pasta water</b> and <b>½ cup Parmesan</b>.</p>
+      <p>Bring it to a simmer over <b>medium</b> and keep tossing until the pasta is al dente and the sauce thickens a little.</p>
+    </li>
+    <li>
+      <h3>Serve</h3>
+      <p>Pile the pasta on a platter and top with more Parmesan.</p>
+    </li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<footer>From Bon Appétit, 2019</footer>
+</div>
+
+<script>
+(function () {
+  // Keep the phone from sleeping while cooking
+  var box = document.getElementById('awake'), lock = null;
+  if (!('wakeLock' in navigator)) return;
+  box.parentNode.hidden = false;
+  function hold() {
+    navigator.wakeLock.request('screen').then(function (l) {
+      if (box.checked) lock = l; else l.release();
+    }).catch(function () { box.checked = false; });
+  }
+  box.addEventListener('change', function () {
+    if (box.checked) hold(); else if (lock) { lock.release(); lock = null; }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (box.checked && document.visibilityState === 'visible') hold();
+  });
+})();
+</script>
+</body>
+</html>
