@@ -38,6 +38,12 @@ header .note { margin-top: 12px; max-width: 36em; }
 .awake[hidden] { display: none; }
 input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--paprika); }
 
+.timing { margin-top: 24px; }
+.timing dl { margin: 6px 0 0; }
+.timing dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.timing dd { margin: 0; font-weight: 700; }
+.timing .how { flex-basis: 100%; font-size: 16px; font-weight: 400; color: var(--soft); }
+
 .ingredients { margin-top: 24px; }
 .ingredients h3 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .ingredients label { display: flex; gap: 12px; padding: 8px 0; cursor: pointer; }
@@ -77,6 +83,10 @@ footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
   .page { padding: 56px 40px 96px; }
   h1 { font-size: 44px; }
   .cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 64px; align-items: start; margin-top: 32px; }
+  .timing { margin-top: 28px; }
+  .timing dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 10px; }
+  .timing dl > div { display: block; }
+  .timing dt { color: var(--soft); }
   .ingredients { margin-top: 0; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 16px; }
   .ingredients label { padding: 3px 4px; }
   .ingredients h3 { margin-top: 12px; }
@@ -92,6 +102,10 @@ footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
   .back, .tools, .photos, dialog { display: none; }
   .page { max-width: none; padding: 0; }
   .cols { display: block; }
+  .timing { margin-top: 8pt; break-inside: avoid; }
+  .timing dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12pt; margin-top: 2pt; }
+  .timing dl > div { display: block; padding: 2pt 0; }
+  .timing .how { font-size: 9.5pt; }
   .ingredients { position: static; max-height: none; overflow: visible; font-size: inherit; }
   .ingredients { columns: 2; column-gap: 24pt; margin-top: 12pt; }
   .ingredients h2 { column-span: all; }
@@ -125,6 +139,15 @@ footer { margin-top: 56px; font-size: 15px; color: var(--soft); }
     <label class="awake" hidden><input type="checkbox" id="awake" autocomplete="off">Keep screen on</label>
   </div>
 </header>
+
+<section class="timing" aria-labelledby="timing">
+  <h2 id="timing">Timing</h2>
+  <dl>
+    <div><dt>Total time</dt><dd>2 to 3¼ hours</dd><dd class="how">Depends on how long you simmer the chicken</dd></div>
+    <div><dt>Active work</dt><dd>About 1½ hours</dd><dd class="how">Browning, chopping, blending and making the nokedli</dd></div>
+    <div><dt>Unattended cooking</dt><dd>45 min to 2 hours</dd><dd class="how">Simmering the chicken. Start the nokedli during this time</dd></div>
+  </dl>
+</section>
 
 <div class="cols">
 
