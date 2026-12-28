@@ -1,10 +1,12 @@
-/* Lists the recipes in recipes/recipes.js on the recipes page, and searches them. */
+/* Lists the recipes in recipes/recipes.js on the recipes page, and searches them.
+   After replacing a thumb.jpg, raise its ?v= number below and the one after site.js in
+   recipes/index.html, so that browsers load the new picture instead of a saved one. */
 (function () {
   const $ = id => document.getElementById(id), list = $('list'), items = [];
 
   for (const r of window.RECIPES || []) {
     const li = document.createElement('li'), a = document.createElement('a'), img = document.createElement('img'), words = document.createElement('span'), about = document.createElement('small');
-    li.className = 'recipe'; a.href = r.folder + '/'; img.src = a.href + 'thumb.jpg'; img.alt = ''; img.width = img.height = 60;
+    li.className = 'recipe'; a.href = r.folder + '/'; img.src = a.href + 'thumb.jpg?v=2'; img.alt = ''; img.width = img.height = 60;
     about.textContent = r.about; words.append(r.name, about); a.append(img, words); li.append(a); list.append(li);
     items.push({li, name: r.name + ' ' + r.about, lines: r.text});
   }
