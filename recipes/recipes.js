@@ -1,6 +1,7 @@
 /* The list of recipes, used by the recipes page and its search.
    To add a recipe: put it in its own folder here as index.html with a square thumb.jpg,
-   then add an entry below. "text" is what search looks through, one line per ingredient or sentence. */
+   then add an entry below and raise the number after recipes.js?v= in index.html, so that
+   browsers load the new list instead of a saved one. "text" is what search looks through, one line per ingredient or sentence. */
 window.RECIPES = [
  {
   "folder": "paprikas-csirke",
