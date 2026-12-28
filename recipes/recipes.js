@@ -4,12 +4,12 @@
    browsers load the new list instead of a saved one. "text" is what search looks through, one line per ingredient or sentence. */
 window.RECIPES = [
  {
-  "folder": "matzo-ball-soup",
-  "name": "Matzo ball soup",
-  "about": "Chicken soup with matzo balls",
+  "folder": "chicken-soup-with-matzoballs",
+  "name": "Chicken soup with matzoballs",
+  "about": "With homemade stock, carrots and dill",
   "text": [
    "1 chicken, 4–5 lb (cut into 8 pieces)",
-   "1 lb chicken wings, necks or backs (or a mix)",
+   "1 lb chicken wings, necks, backs or paws (or a mix)",
    "2 large yellow onions (unpeeled, quartered)",
    "6 stalks celery (cut into 1-inch pieces)",
    "4 large carrots (peeled, cut into 1-inch pieces)",
@@ -54,7 +54,7 @@ window.RECIPES = [
    "Chill, at least 2 hours",
    "Cover the bowl and put it in the fridge.",
    "You can do this up to 1 day ahead.",
-   "Boil water for the matzo balls",
+   "Boil water for the matzoballs",
    "Bring a large pot of well-salted water to a boil.",
    "Get the soup going while it heats.",
    "Cook the carrots, 5–7 min",
@@ -63,17 +63,17 @@ window.RECIPES = [
    "Add the chicken",
    "Take the soup off the heat, add the shredded chicken and cover it.",
    "Set it aside.",
-   "Roll the matzo balls",
+   "Roll the matzoballs",
    "Line a rimmed baking sheet with parchment paper.",
    "Wet your hands, then gently roll 2 tablespoons of the mixture at a time into balls and set them on the sheet.",
-   "Cook the matzo balls, 20–25 min",
+   "Cook the matzoballs, 20–25 min",
    "Add the balls to the boiling water, turn it down to a gentle simmer and cover the pot.",
    "They are done when they are cooked through and starting to sink.",
    "Keep it gentle, since a hard boil can break them.",
    "Serve",
-   "Lift the matzo balls into bowls with a slotted spoon.",
+   "Lift the matzoballs into bowls with a slotted spoon.",
    "Ladle the soup over them, then add the dill and some pepper.",
-   "Also spelled matzoball, matzah ball or matzoh ball"
+   "Also spelled matzo ball, matzah ball or matzoh ball"
   ]
  },
  {
