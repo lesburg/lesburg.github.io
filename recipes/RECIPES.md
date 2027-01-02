@@ -85,7 +85,7 @@ If a recipe's folder is ever renamed, leave a page at the old address that sends
 
 `thumb.jpg` is a flat cartoon of the finished dish, not a photo. It is 180 × 180 and about 5 KB. Draw the dish large and centered, with simple shapes, no outlines and a darker shade down the right side.
 
-Each has its own pale background. Used so far: peach (chicken soup), yellow (onion soup), lavender (paprikás), green (bolognese) and blue (popovers).
+Each has its own pale background. Used so far: peach (chicken soup), yellow (onion soup), lavender (paprikás), green (bolognese), rose (meatballs) and blue (popovers).
 
 If you replace a thumbnail later, follow the note at the top of `site.js` so that browsers load the new one.
 
