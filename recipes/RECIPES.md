@@ -92,7 +92,7 @@ If you replace a thumbnail later, follow the note at the top of `site.js` so tha
 ## Footer
 
 - **Charles's own recipes:** `© YEAR Charles Lesburg. MIT License`, linked to a `LICENSE.txt` in the same folder with the same year.
-- **Recipes from somewhere else:** credit the source instead, with a link if there is one, with no copyright line and no `LICENSE.txt`. Write the steps in your own words.
+- **Recipes from somewhere else:** credit the source instead, with a link if there is one, with no copyright line and no `LICENSE.txt`. Start with "From", or "Adapted from" if Charles has changed it. Write the steps in your own words.
 
 The copyright line goes on recipes only, not on the home page or the recipes list.
 
