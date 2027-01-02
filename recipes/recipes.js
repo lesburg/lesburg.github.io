@@ -93,7 +93,7 @@ window.RECIPES = [
    "2 sprigs fresh thyme (optional)",
    "Black pepper",
    "Baguette (one slice for each bowl)",
-   "Gruyère, grated (enough to cover each bowl)",
+   "3 cups grated Gruyère",
    "You’ll also need a large pot with a lid, a sharp knife or mandoline, a wooden spoon, a second pot for the broth and ovenproof bowls.",
    "Melt the butter",
    "Put 1 stick (8 tablespoons) unsalted butter in a large pot and let it melt over low heat while you cut the onions.",
@@ -129,7 +129,7 @@ window.RECIPES = [
    "When you’re ready to serve, toast 1 slice of baguette for each bowl.",
    "Fill the bowls",
    "Ladle the soup into ovenproof bowls.",
-   "Put a slice of toast on each, then cover the top with grated Gruyère.",
+   "Put a slice of toast on each, then divide 3 cups grated Gruyère among the bowls, covering the tops.",
    "Broil and serve",
    "Broil until the cheese is fully melted and starting to brown.",
    "Serve immediately."

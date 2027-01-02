@@ -39,7 +39,7 @@ If a recipe's folder is ever renamed, leave a page at the old address that sends
 - Put the amount in bold, then the ingredient. Preparation, size or "Optional" goes in small text underneath.
 - Abbreviate units: `tsp`, `tbsp`, `oz`, `lb`. Write "cup" in full.
 - Use fraction characters (½, ¼, ⅔), not 1/2.
-- List ingredients with no set amount without bold, and say how much in the small text ("Enough to cover each bowl").
+- List ingredients with no set amount without bold, and say how much in the small text ("One slice for each bowl").
 
 ```html
 <li><label><input type="checkbox" autocomplete="off"><span><b>1 stick</b> unsalted butter <small>8 tbsp</small></span></label></li>
