@@ -279,8 +279,8 @@ window.RECIPES = [
   ]
  },
  {
-  "folder": "polpetti-alla-lesborghi",
-  "name": "Polpetti alla Lesborghi",
+  "folder": "polpette-alla-lesborghi",
+  "name": "Polpette alla Lesborghi",
   "about": "Meatballs",
   "text": [
    "1 large onion (finely chopped)",
@@ -322,8 +322,7 @@ window.RECIPES = [
    "Fry",
    "Heat some olive oil in a large frying pan.",
    "Fry the meatballs in batches, turning them, until they are browned all over and cooked through (160°F inside).",
-   "You can roast them in the oven instead, until they reach the same temperature.",
-   "Also spelled polpette"
+   "You can roast them in the oven instead, until they reach the same temperature."
   ]
  },
  {
