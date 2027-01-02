@@ -59,7 +59,7 @@ If a recipe's folder is ever renamed, leave a page at the old address that sends
 ```html
 <li>
   <h3>Soften, covered <span class="time">10 min</span></h3>
-  <p>Add the onions and <b>1¼&nbsp;teaspoons kosher salt</b> to the pot and stir to mix.</p>
+  <p>Add the onions and <b>2&nbsp;teaspoons kosher salt</b> to the pot and stir to mix.</p>
   <p class="tip">You can do this up to 1 day ahead.</p>
 </li>
 ```
@@ -106,7 +106,7 @@ The copyright line goes on recipes only, not on the home page or the recipes lis
  "text": [
   "1 stick unsalted butter (8 tbsp)",
   "Soften, covered, 10 min",
-  "Add the onions and 1¼ teaspoons kosher salt to the pot and stir to mix."
+  "Add the onions and 2 teaspoons kosher salt to the pot and stir to mix."
  ]
 }
 ```
