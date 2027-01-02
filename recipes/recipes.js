@@ -328,7 +328,8 @@ window.RECIPES = [
    "Fry each side until deep brown and cooked through (160°F inside).",
    "You can roast them in the oven instead, until they reach the same temperature.",
    "Drip and cool",
-   "Let the meatballs drip and cool on a rack before you stack them."
+   "Let the meatballs drip and cool on a rack before you stack them.",
+   "Once they are cool, you can freeze them in bags for later."
   ]
  },
  {
